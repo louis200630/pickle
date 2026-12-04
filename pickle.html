@@ -603,9 +603,12 @@
             </div>
             <div v-if="adminWaitlist.length" class="waitlist-line px-5 py-4 border-t border-line">
               <div class="font-semibold text-gray-600 mb-1">候補 {{ adminWaitlist.length }}</div>
-              <div v-for="w in adminWaitlist" :key="w.player_id" class="flex items-center justify-between gap-3">
+              <div v-for="w in adminWaitlist" :key="w.player_id" class="flex items-center justify-between gap-3 py-1">
                 <span class="flex flex-wrap gap-x-3"><span>{{ w.position }}. {{ w.nickname }}<template v-if="w.party_size > 1">&nbsp;+{{ w.party_size - 1 }}</template></span><span>{{ w.phone }}</span></span>
-                <button @click="leaveWaitlist(adminSelectedSession.session_id, w.player_id, true)" type="button" class="min-h-0 h-8 px-1 font-semibold underline underline-offset-4">移除</button>
+                <span class="flex items-center gap-3 shrink-0">
+                  <button v-if="adminSelectedSession.status === 'open'" @click="promoteWaitlist(w)" :disabled="promotingWaitlist || w.party_size > adminRemainingSpots" type="button" class="min-h-0 h-8 px-3 rounded-lg bg-brand-500 text-on-accent font-semibold disabled:bg-gray-100 disabled:text-gray-400">加入報名</button>
+                  <button @click="leaveWaitlist(adminSelectedSession.session_id, w.player_id, true)" type="button" class="min-h-0 h-8 px-1 font-semibold underline underline-offset-4">移除</button>
+                </span>
               </div>
             </div>
           </div>
@@ -1909,6 +1912,26 @@
         if (fromAdmin) await loadAdminWaitlist(sessionId);
         else await loadSessionWaitlist(sessionId);
         showToast(fromAdmin ? '已移除候補' : '已取消候補');
+      }
+      // Admin moves a waitlisted player into the roster (capacity checked server-side, deadline not).
+      const promotingWaitlist = ref(false);
+      const adminRemainingSpots = computed(() => {
+        const s = adminSelectedSession.value;
+        return s ? Math.max(0, Number(s.capacity || 0) - Number(s.registered_count || 0)) : 0;
+      });
+      async function promoteWaitlist(w) {
+        if (promotingWaitlist.value || !adminSelectedSession.value) return;
+        promotingWaitlist.value = true;
+        try {
+          const { error } = await sb.rpc('admin_promote_waitlist_test', { p_session_id: adminSelectedSession.value.session_id, p_player_id: w.player_id });
+          if (error) throw error;
+          await Promise.all([refreshAdminDetail(), loadPublicSessions()]);
+          showToast(w.party_size > 1 ? `已將 ${w.nickname} 等 ${w.party_size} 位加入報名，付款待確認` : `已將 ${w.nickname} 加入報名，付款待確認`);
+        } catch (e) {
+          showToast(friendlyError(e));
+        } finally {
+          promotingWaitlist.value = false;
+        }
       }
       function fillSubstituteFromWaitlist(w) {
         substituteForm.value.nickname = w.nickname;
@@ -3838,7 +3861,7 @@
         publicSessions, publicSessionsHasMore, sessionsLoading, filteredPublicSessions, expandedPublicRoster, SESSION_PLACEHOLDER_IMAGE,
         selectedSession, publicRoster, rosterLoading, canBookSelectedSession,
         sessionWaitlist, adminWaitlist, friendPick, friendResults, bookingWaitlistMode, bookingPartyCap, canWaitlistSelectedSession,
-        leaveWaitlist, fillSubstituteFromWaitlist, pickFriend, clearFriendPick,
+        leaveWaitlist, fillSubstituteFromWaitlist, pickFriend, clearFriendPick, promoteWaitlist, promotingWaitlist, adminRemainingSpots,
         beginnerRowChanged, saveInlineBeginners, retryBeginnerAvailability,
         showPaymentQr, paymentQrLoading, paymentQrError, paymentQrUrl, paymentQrFilename, openPaymentQr, closePaymentQr,
         showAuth, authMode, authLoading, authError, authForm, showPassword,
@@ -3883,5 +3906,3 @@
 </script>
 </body>
 </html>
-
-
