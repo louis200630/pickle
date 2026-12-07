@@ -1,7 +1,9 @@
 -- Test page: remember WHICH seats are beginners (1 = participant, 2.. = companions), like dupr_slots_test.
 -- is_beginner / companion_beginner_count stay the source for capacity rules and the production page;
 -- beginner_slots_test is kept consistent with them by a trigger, and the _test functions below set it exactly.
--- Additive only: no existing function is changed.
+-- Additive only: no existing function is changed, and no existing booking or waitlist row is rewritten.
+-- Rows that predate this column (including settled, read-only history) are read through the canonical
+-- fallback below, so they never need to be updated.
 
 alter table public.bookings add column if not exists beginner_slots_test integer[] not null default '{}';
 alter table public.session_waitlist add column if not exists beginner_slots_test integer[] not null default '{}';
@@ -29,6 +31,9 @@ $$;
 -- party-size edit, promotion) falls back to the canonical seats, so the list never contradicts the counts.
 create or replace function private.sync_beginner_slots_test() returns trigger language plpgsql set search_path = '' as $$
 begin
+  if exists (select 1 from public.sessions s where s.id = new.session_id and s.status = 'settled') then
+    return new; -- settled history: leave the row exactly as the protection trigger expects
+  end if;
   if (to_jsonb(new)->>'status') = 'cancelled' then -- bookings only; the waitlist has no status column
     new.beginner_slots_test := '{}';
   elsif tg_op = 'UPDATE' and new.player_id is distinct from old.player_id then
@@ -46,10 +51,13 @@ drop trigger if exists sync_beginner_slots_test on public.session_waitlist;
 create trigger sync_beginner_slots_test before insert or update of is_beginner, companion_beginner_count, party_size, player_id
   on public.session_waitlist for each row execute function private.sync_beginner_slots_test();
 
--- Existing rows start from what the counts say.
-update public.bookings set beginner_slots_test = private.canonical_beginner_slots_test(is_beginner, companion_beginner_count, party_size)
-  where status = 'active';
-update public.session_waitlist set beginner_slots_test = private.canonical_beginner_slots_test(is_beginner, companion_beginner_count, party_size);
+-- Seats to show for a row: the stored list when it agrees with the counts, otherwise what the counts imply.
+create or replace function private.effective_beginner_slots_test(p_slots integer[], p_is_beginner boolean, p_companions integer, p_party_size integer)
+returns integer[] language sql immutable set search_path = '' as $$
+  select case when private.beginner_slots_match_test(p_slots, p_is_beginner, p_companions, p_party_size)
+              then coalesce(p_slots, '{}')
+              else private.canonical_beginner_slots_test(p_is_beginner, p_companions, p_party_size) end
+$$;
 
 -- Book (or join the waitlist) with exact seats. The counts are derived from the seat list on the server.
 create or replace function public.book_with_seats_test(p_session_id uuid, p_player_id uuid, p_phone text, p_nickname text,
@@ -82,7 +90,7 @@ begin
   if b.player_id is distinct from p_expected_player or b.status <> 'active' or p_slot is null or p_slot not between 1 and b.party_size then
     raise exception '報名資料已變更，請重新載入';
   end if;
-  seats := array_remove(coalesce(b.beginner_slots_test, '{}'), p_slot);
+  seats := array_remove(private.effective_beginner_slots_test(b.beginner_slots_test, b.is_beginner, b.companion_beginner_count, b.party_size), p_slot);
   if p_selected then seats := array_append(seats, p_slot); end if;
   seats := array(select distinct n from unnest(seats) n order by n);
   perform public.update_booking_beginners(p_booking_id => p_booking_id, p_is_beginner => 1 = any(seats),
@@ -108,14 +116,16 @@ end $$;
 -- Reads: the existing DUPR reads plus the beginner seats.
 create or replace function public.my_seat_bookings_test(p_limit integer, p_offset integer)
 returns setof jsonb language sql stable security definer set search_path = '' as $$
-  select r.v || jsonb_build_object('beginner_slots', coalesce(b.beginner_slots_test, '{}'))
+  select r.v || jsonb_build_object('beginner_slots',
+    private.effective_beginner_slots_test(b.beginner_slots_test, b.is_beginner, b.companion_beginner_count, b.party_size))
   from public.my_dupr_bookings_test(p_limit, p_offset) with ordinality r(v, n)
   join public.bookings b on b.id = (r.v->>'booking_id')::uuid
   order by r.n
 $$;
 create or replace function public.admin_seat_party_test(p_session_id uuid)
 returns setof jsonb language sql stable security definer set search_path = '' as $$
-  select r.v || jsonb_build_object('beginner_slots', coalesce(b.beginner_slots_test, '{}'))
+  select r.v || jsonb_build_object('beginner_slots',
+    private.effective_beginner_slots_test(b.beginner_slots_test, b.is_beginner, b.companion_beginner_count, b.party_size))
   from public.admin_dupr_party_test(p_session_id) with ordinality r(v, n)
   join public.bookings b on b.id = (r.v->>'booking_id')::uuid
   order by r.n
@@ -128,4 +138,5 @@ grant execute on function public.book_with_seats_test(uuid, uuid, text, text, in
   public.edit_beginner_slot_test(uuid, integer, boolean, uuid), public.promote_with_seats_test(uuid, uuid),
   public.my_seat_bookings_test(integer, integer), public.admin_seat_party_test(uuid) to authenticated;
 revoke all on function private.canonical_beginner_slots_test(boolean, integer, integer),
+  private.effective_beginner_slots_test(integer[], boolean, integer, integer),
   private.beginner_slots_match_test(integer[], boolean, integer, integer), private.sync_beginner_slots_test() from public, anon;
