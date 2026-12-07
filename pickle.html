@@ -196,7 +196,7 @@
     .date-filter-fields, .session-form-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
     .date-filter-fields { gap: 8px; }
     .session-form-pair { gap: 12px; }
-    .session-form-pair input { min-width: 180px; max-width: 100%; }
+    .session-form-pair input:not([type="checkbox"]) { min-width: 180px; max-width: 100%; }
     .date-filter-fields > div { min-width: 180px; }
     .date-filter-fields input[type="date"] { display: block; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; background-color: rgb(var(--surface)); }
     .session-datetime-fields { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -225,7 +225,7 @@
     .card-enter-from, .card-leave-to { opacity: 0; transform: translateY(6px); }
     .safe-bottom { padding-bottom: max(var(--space-3), env(safe-area-inset-bottom)); }
     /* Former glass classes: solid paper on the bone canvas. */
-    .glass-surface, .glass-soft { background: rgb(var(--surface)); }
+    .glass-surface { background: rgb(var(--surface)); }
 
     /* Press feedback: every button, one scale, one curve. Touch-first, no hover needed. */
     button { transition: transform var(--dur-fast) var(--ease-out); }
@@ -235,6 +235,7 @@
     .tag { display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap; height: 24px; padding: 0 var(--space-2);
       border-radius: var(--radius-pill); background: rgb(var(--neutral-100)); color: rgb(var(--neutral-600));
       font-size: var(--text-caption); line-height: var(--lh-caption); font-weight: 600; }
+    .text-meta .tag { height: 20px; }
 
     /* Loading placeholders that keep the card's shape. */
     .skeleton { background: rgb(var(--neutral-100)); animation: skeleton-breathe 1.2s var(--ease-out) infinite alternate; }
@@ -243,6 +244,31 @@
     /* Toast rises from above the tab bar, inside the thumb zone. */
     .toast-slot { bottom: calc(72px + env(safe-area-inset-bottom) + var(--space-4)); }
     .toast-slot > div { text-wrap: balance; }
+    /* Session detail: the primary action stays reachable while the roster scrolls. */
+    .detail-cta { position: sticky; bottom: 0; z-index: 5; margin: var(--space-5) calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
+      padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+      background: rgb(var(--canvas)); border-top: 1px solid rgb(var(--line)); }
+    /* Sheet headings receive focus on open; the ring shows only for keyboard users. */
+    [role="dialog"] h2[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+    .toast-slot.above-cta { bottom: calc(96px + env(safe-area-inset-bottom)); }
+    .toast-slot.above-cta-tall { bottom: calc(140px + env(safe-area-inset-bottom)); }
+
+    /* Seat strip: one tile per person in a booking (本人, 同行 1, ...). Beginner and DUPR are states on the seat. */
+    .seat-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--space-2); }
+    .seat { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-2) var(--space-3) var(--space-3);
+      border: 1px solid rgb(var(--line)); border-radius: var(--radius-md); background: rgb(var(--surface)); }
+    .seat-name { font-size: var(--text-meta); line-height: var(--lh-meta); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seat-states { display: flex; gap: var(--space-1); min-height: 0; }
+    .seat-states:empty { display: none; }
+    .seat-toggle { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; height: 32px; padding: 0 var(--space-1);
+      display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+      border: 1px solid rgb(var(--line)); border-radius: var(--radius-sm); background: rgb(var(--surface)); color: rgb(var(--neutral-500));
+      font-size: var(--text-caption); line-height: var(--lh-caption); font-weight: 600;
+      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+    .seat-toggle::before { content: ""; position: absolute; inset: -6px -2px; }   /* 44px touch target around a 32px mark */
+    .seat-toggle[data-on="true"] { background: rgb(var(--ink)); border-color: rgb(var(--ink)); color: rgb(var(--surface)); }
+    span.seat-toggle { flex: 0 0 auto; }
+    .seat-toggle:disabled { opacity: .5; }
 
     /* Waitlist: deliberately quiet, one step below body copy. */
     .waitlist-line { font-size: var(--text-caption); line-height: var(--lh-caption); color: rgb(var(--neutral-500)); }
@@ -263,6 +289,9 @@
     input, textarea { caret-color: rgb(var(--accent-indicator)); }
     input::placeholder, textarea::placeholder { color: rgb(var(--neutral-400)); }
     :focus-visible { outline: 2px solid rgb(var(--accent-indicator)); outline-offset: 2px; }
+    /* Compact controls keep their look but get a 44px touch area. */
+    .hit:not(.absolute) { position: relative; }
+    .hit::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
     input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
     input[type="checkbox"], input[type="radio"] { accent-color: rgb(var(--accent-indicator)); }
 
@@ -298,7 +327,8 @@
         <button v-if="subView" @click="closeSubView" aria-label="返回" class="w-11 h-11 min-h-0 rounded-full flex items-center justify-center text-ink hover:bg-gray-100 transition">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
-        <div v-else class="flex items-center gap-3 min-w-0">
+        <div v-if="subView && headerSession" class="min-w-0 flex-1 font-bold text-body truncate">{{ formatDateShort(headerSession.start_at) }}&nbsp;&nbsp;{{ headerSession.venue }}</div>
+        <div v-else-if="!subView" class="flex items-center gap-3 min-w-0">
           <div class="w-10 h-10 rounded-xl bg-ink text-white flex items-center justify-center shrink-0">
             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </div>
@@ -320,7 +350,7 @@
     </header>
 
     <!-- Main content -->
-    <main class="app-main app-scroll overflow-y-auto relative z-10" :class="subView ? 'pb-8' : 'pb-5'">
+    <main class="app-main app-scroll overflow-y-auto relative z-10" :class="subView === 'session' ? 'pb-0' : (subView ? 'pb-8' : 'pb-5')">
 
       <!-- Session detail -->
       <Transition name="card" mode="out-in">
@@ -332,7 +362,7 @@
             <div class="p-5 border-b border-line">
               <div class="flex items-start justify-between gap-4">
                 <div>
-                  <div class="text-meta font-bold text-gray-600 mb-2">{{ selectedSession.category }}</div>
+                  <div class="text-meta font-bold text-muted mb-2 flex items-center gap-2"><span>{{ categoryText(selectedSession.category) }}</span><span v-if="isDuprSession(selectedSession)" class="tag">DUPR</span></div>
                   <h1 class="text-heading font-bold">{{ formatDateLong(selectedSession.start_at) }}</h1>
                   <div class="text-lead font-semibold mt-1">{{ formatTimeRange(selectedSession.start_at, selectedSession.end_at) }}</div>
                 </div>
@@ -340,14 +370,14 @@
               </div>
 
               <div class="mt-5 grid gap-3 data-text">
-                <div class="flex items-center gap-3 text-gray-700">
+                <div class="flex items-center gap-3 text-ink">
                   <div class="w-9 h-9 rounded-xl bg-gray-100 border border-line flex items-center justify-center text-ink shrink-0">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                   </div>
                   <a v-if="selectedSession.venue_url" :href="selectedSession.venue_url" target="_blank" rel="noopener noreferrer" class="font-medium text-ink underline decoration-gray-300 underline-offset-4">{{ selectedSession.venue }}</a>
                   <span v-else class="font-medium">{{ selectedSession.venue }}</span>
                 </div>
-                <div class="flex items-center gap-3 text-gray-700">
+                <div class="flex items-center gap-3 text-ink">
                   <div class="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center text-ink shrink-0">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
                   </div>
@@ -359,8 +389,7 @@
             <div class="p-5">
               <div class="flex justify-between items-end mb-2">
                 <div>
-                  <div class="font-bold">報名進度</div>
-                  <div class="text-meta text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><span>剩餘 {{ selectedSession.remaining_spots }} 個名額</span><template v-if="Number(selectedSession.beginner_capacity) > 0"><span>新手名額剩 {{ selectedSession.beginner_remaining }} 位</span></template></div>
+                  <div class="text-meta text-muted flex flex-wrap items-center gap-x-3 gap-y-1"><span>{{ selectedSession.status === 'open' ? (selectedSession.remaining_spots > 0 ? `剩 ${selectedSession.remaining_spots} 個名額` : '已額滿') : '最終名單' }}</span><template v-if="selectedSession.status === 'open' && Number(selectedSession.beginner_capacity) > 0"><span>新手名額剩 {{ selectedSession.beginner_remaining }} 位</span></template></div>
                 </div>
                 <div class="font-bold text-lead">{{ selectedSession.registered_count }} / {{ selectedSession.capacity }}</div>
               </div>
@@ -373,48 +402,52 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
                   場次備註
                 </div>
-                <p class="m-0 leading-7 text-gray-700 whitespace-pre-line">{{ selectedSession.public_note }}</p>
+                <p class="m-0 leading-7 text-ink whitespace-pre-line">{{ selectedSession.public_note }}</p>
               </div>
             </div>
           </div>
 
           <div class="mt-4 bg-white rounded-3xl border border-line shadow-card p-5">
             <div class="flex items-center justify-between mb-4">
-              <h2 class="font-bold text-lead">目前名單</h2>
+              <h2 class="font-bold text-lead">名單</h2>
               <span class="data-text text-muted">{{ selectedSession.registered_count }} 人</span>
             </div>
             <div v-if="rosterLoading" class="py-8 text-center text-muted">載入名單中…</div>
-            <div v-else-if="publicRoster.length === 0" class="py-8 text-center text-muted">目前尚無報名</div>
+            <div v-else-if="publicRoster.length === 0" class="py-8 text-center text-muted">尚無報名</div>
             <div v-else class="divide-y divide-gray-100">
               <div v-for="(row, index) in expandedPublicRoster" :key="row.displayKey" class="py-3 flex items-center gap-3">
-                <div class="w-9 h-9 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center text-meta font-bold">{{ index + 1 }}</div>
+                <div class="w-9 h-9 rounded-full bg-gray-100 text-muted flex items-center justify-center text-meta font-bold">{{ index + 1 }}</div>
                 <div class="font-semibold flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
-                  <span class="truncate" :class="row.companion ? 'text-gray-500' : ''">{{ row.displayName }}</span>
+                  <span class="truncate" :class="row.companion ? 'text-muted' : ''">{{ row.displayName }}</span>
                   <span v-if="row.dupr_rating != null" class="tag">DUPR {{ formatDupr(row.dupr_rating) }}</span>
                 </div>
                 <status-pill :s="payState(row.payment_status === 'confirmed')"></status-pill>
               </div>
             </div>
             <div v-if="sessionWaitlist.length" class="waitlist-line mt-3 pt-3 border-t border-line flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span class="font-semibold text-gray-600">候補</span>
+              <span class="font-semibold text-muted">候補</span>
               <span v-for="w in sessionWaitlist" :key="w.player_id" class="inline-flex items-center">
                 {{ w.nickname }}<template v-if="w.party_size > 1">&nbsp;+{{ w.party_size - 1 }}</template>
-                <button v-if="w.is_mine" @click="leaveWaitlist(selectedSession.id, w.player_id)" type="button" :aria-label="`取消 ${w.nickname} 的候補`" class="min-h-0 w-6 h-6 -my-1 inline-flex items-center justify-center text-gray-400">
+                <button v-if="w.is_mine" @click="leaveWaitlist(selectedSession.id, w.player_id, false, w.nickname)" type="button" :aria-label="`取消 ${w.nickname} 的候補`" class="hit min-h-0 w-6 h-6 -my-1 inline-flex items-center justify-center text-muted">
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M17 7L7 17M7 7l10 10"/></svg>
                 </button>
               </span>
             </div>
           </div>
 
-          <div class="mt-4 bg-gray-50 rounded-3xl border border-line p-5 data-text">
-            <div class="flex justify-between gap-5 py-2"><span class="text-muted">報名截止</span><span class="font-semibold text-right">{{ formatDeadline(selectedSession.registration_deadline) }}</span></div>
-          </div>
-
-          <div class="mt-5">
-            <button v-if="canBookSelectedSession" @click="startBooking(selectedSession)" class="w-full rounded-2xl bg-brand-500 text-on-accent font-bold text-lead py-3 shadow-accent transition">立即報名</button>
-            <button v-else-if="selectedSession.status === 'open' && selectedSession.remaining_spots <= 0" disabled class="w-full rounded-2xl bg-gray-200 text-gray-500 font-bold text-lead py-3">名額已滿</button>
-            <button v-else disabled class="w-full rounded-2xl bg-gray-200 text-gray-500 font-bold text-lead py-3">此場次已停止報名</button>
-            <button v-if="canWaitlistSelectedSession" @click="startBooking(selectedSession)" type="button" class="waitlist-line mt-2 w-full min-h-0 h-10 font-semibold underline underline-offset-4">加入候補</button>
+          <div class="detail-cta">
+            <div class="flex items-center gap-4">
+              <div class="shrink-0">
+                <div class="data-text font-bold">單次 NT$&nbsp;{{ money(selectedSession.default_price) }}</div>
+                <div v-if="selectedSession.registration_deadline" class="text-caption text-muted mt-0.5">截止 {{ formatDeadline(selectedSession.registration_deadline) }}</div>
+              </div>
+              <div class="flex-1 min-w-0 max-w-sm ml-auto">
+                <button v-if="canBookSelectedSession" @click="startBooking(selectedSession)" class="w-full rounded-2xl bg-brand-500 text-on-accent font-bold text-lead py-3 shadow-accent transition">立即報名</button>
+                <button v-else-if="selectedSession.status === 'open' && selectedSession.remaining_spots <= 0" disabled class="w-full rounded-2xl bg-gray-200 text-muted font-bold text-lead py-3">名額已滿</button>
+                <button v-else disabled class="w-full rounded-2xl bg-gray-200 text-muted font-bold text-lead py-3">{{ closedReason(selectedSession) }}</button>
+              </div>
+            </div>
+            <button v-if="canWaitlistSelectedSession" @click="startBooking(selectedSession)" type="button" class="hit waitlist-line mt-1 block w-full max-w-sm ml-auto min-h-0 h-10 font-semibold underline underline-offset-4">加入候補</button>
           </div>
         </section>
 
@@ -423,7 +456,7 @@
           <div class="glass-surface rounded-3xl border border-line shadow-card p-5">
             <div class="flex justify-between gap-4 items-start">
               <div>
-                <div class="text-meta font-bold text-gray-600 mb-1 flex items-center gap-2">
+                <div class="text-meta font-bold text-muted mb-1 flex items-center gap-2">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                   <span>{{ adminSelectedSession.venue }}</span>
                 </div>
@@ -431,7 +464,7 @@
                 <div class="text-lead font-semibold mt-1">{{ formatTimeRange(adminSelectedSession.start_at, adminSelectedSession.end_at) }}</div>
                 <div class="data-text text-muted mt-2 flex items-center gap-2">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
-                  <span>{{ adminSelectedSession.category }}</span>
+                  <span>{{ categoryText(adminSelectedSession.category) }}</span><span v-if="isDuprSession(adminSelectedSession)" class="tag">DUPR</span>
                 </div>
               </div>
               <status-pill class="self-start" :s="sessionDbState(adminSelectedSession.status)"></status-pill>
@@ -442,36 +475,36 @@
                 <div class="text-meta text-muted">報名</div>
                 <div class="font-bold text-title mt-1">{{ adminSelectedSession.registered_count }}</div>
               </div>
-              <div class="rounded-2xl bg-amber-50 p-3 text-center">
-                <div class="text-meta text-amber-700">待確認</div>
-                <div class="font-bold text-title text-amber-700 mt-1">{{ adminSelectedSession.pending_count }}</div>
+              <div class="rounded-2xl bg-gray-50 p-3 text-center">
+                <div class="text-meta text-muted">待確認</div>
+                <div class="font-bold text-title mt-1" :class="adminSelectedSession.pending_count > 0 ? 'text-amber-700' : 'text-ink'">{{ adminSelectedSession.pending_count }}</div>
               </div>
-              <div class="rounded-2xl bg-emerald-50 p-3 text-center">
-                <div class="text-meta text-emerald-700">已付款</div>
-                <div class="font-bold text-title text-emerald-700 mt-1">{{ adminSelectedSession.confirmed_count }}</div>
+              <div class="rounded-2xl bg-gray-50 p-3 text-center">
+                <div class="text-meta text-muted">已付款</div>
+                <div class="font-bold text-title mt-1 text-emerald-700">{{ adminSelectedSession.confirmed_count }}</div>
               </div>
             </div>
 
             <div v-if="adminSelectedSession.status === 'settled'" class="mt-4 pt-4 border-t border-line data-text">
               <div class="flex items-center justify-between gap-3">
                 <div class="font-bold">內部備註</div>
-                <button v-if="!settledNoteEditing" @click="startSettledNoteEdit" class="min-h-0 h-8 px-3 rounded-lg bg-white border border-line text-caption font-bold text-gray-500 inline-flex items-center gap-2">
+                <button v-if="!settledNoteEditing" @click="startSettledNoteEdit" class="hit min-h-0 h-8 px-3 rounded-lg bg-white border border-line text-caption font-bold text-muted inline-flex items-center gap-2">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
                   編輯
                 </button>
               </div>
-              <div v-if="!settledNoteEditing" class="text-gray-600 whitespace-pre-line mt-1">{{ adminSelectedSession.internal_note || '尚無內部備註' }}</div>
+              <div v-if="!settledNoteEditing" class="text-muted whitespace-pre-line mt-1">{{ adminSelectedSession.internal_note || '尚無內部備註' }}</div>
               <div v-else class="mt-3">
                 <textarea v-model="settledNoteDraft" rows="3" class="w-full rounded-xl border border-line p-3 resize-none bg-white" placeholder="僅管理員可見"></textarea>
                 <div class="mt-2 flex gap-2 justify-end">
-                  <button @click="cancelSettledNoteEdit" :disabled="settledNoteSaving" class="min-h-0 h-9 px-3 rounded-lg border border-line bg-white text-meta font-bold text-gray-500">取消</button>
-                  <button @click="saveSettledInternalNote" :disabled="settledNoteSaving" class="min-h-0 h-9 px-3 rounded-lg bg-brand-500 text-on-accent text-meta font-bold disabled:opacity-50">{{ settledNoteSaving ? '儲存中…' : '儲存備註' }}</button>
+                  <button @click="cancelSettledNoteEdit" :disabled="settledNoteSaving" class="hit min-h-0 h-9 px-3 rounded-lg border border-line bg-white text-meta font-bold text-muted">取消</button>
+                  <button @click="saveSettledInternalNote" :disabled="settledNoteSaving" class="hit min-h-0 h-9 px-3 rounded-lg bg-brand-500 text-on-accent text-meta font-bold disabled:opacity-50">{{ settledNoteSaving ? '儲存中…' : '儲存備註' }}</button>
                 </div>
               </div>
             </div>
             <div v-else-if="adminSelectedSession.internal_note" class="mt-4 pt-4 border-t border-line data-text">
               <div class="font-bold mb-1">內部備註</div>
-              <div class="text-gray-600 whitespace-pre-line">{{ adminSelectedSession.internal_note }}</div>
+              <div class="text-muted whitespace-pre-line">{{ adminSelectedSession.internal_note }}</div>
             </div>
 
             <div v-if="adminSelectedSession.status === 'cancelled'" class="mt-4 rounded-2xl bg-red-50 border border-red-100 p-4 data-text">
@@ -485,38 +518,38 @@
               <button @click="cancelCurrentSession" :disabled="adminActionLoading" class="rounded-xl border border-red-200 bg-red-50 text-red-600 font-bold py-3 disabled:opacity-50">取消整場</button>
             </div>
 
-            <button v-if="adminSelectedSession.status === 'open'" @click="settleCurrentSession" :disabled="adminSelectedSession.pending_count > 0 || adminActionLoading" class="mt-2 w-full rounded-xl py-3 font-bold transition" :class="adminSelectedSession.pending_count === 0 ? 'bg-ink text-white' : 'bg-gray-200 text-gray-500'">
+            <button v-if="adminSelectedSession.status === 'open'" @click="settleCurrentSession" :disabled="adminSelectedSession.pending_count > 0 || adminActionLoading" class="mt-2 w-full rounded-xl py-3 font-bold transition" :class="adminSelectedSession.pending_count === 0 ? 'bg-ink text-white' : 'bg-gray-200 text-muted'">
               {{ adminSelectedSession.pending_count > 0 ? `尚有 ${adminSelectedSession.pending_count} 人待確認` : '完成本場結算' }}
             </button>
           </div>
 
           <div class="mt-4 bg-white rounded-3xl border border-line shadow-card overflow-hidden">
-            <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+            <div class="p-5 border-b border-line flex justify-between items-center">
               <h2 class="font-bold text-lead">報名名單</h2>
-              <span class="data-text text-muted inline-flex gap-3"><span>{{ adminRosterParticipantCount }} 人</span><span>{{ adminRoster.length }} 筆</span></span>
+              <span class="data-text text-muted">{{ adminRosterParticipantCount }} 人</span>
             </div>
             <div v-if="adminRosterLoading" class="p-8 text-center text-muted">載入名單中…</div>
-            <div v-else-if="adminRoster.length === 0" class="p-8 text-center text-muted">目前沒有報名</div>
+            <div v-else-if="adminRoster.length === 0" class="p-8 text-center text-muted">尚無報名</div>
             <div v-else class="divide-y divide-gray-100">
               <div v-for="row in adminRoster" :key="row.booking_id" class="p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div class="min-w-0">
                     <div class="font-bold text-lead flex items-center gap-2 flex-wrap">
                       <span>{{ row.nickname }}</span>
-                      <span v-if="Number(row.party_size || 1) > 1" class="tag">{{ row.party_size }} 位，同行 {{ Number(row.party_size) - 1 }}</span>
                       <span v-if="row.dupr_rating != null" class="tag">DUPR {{ formatDupr(row.dupr_rating) }}</span>
                     </div>
-                    <div class="data-text text-muted mt-1">{{ row.phone }}</div>
-                    <div v-if="Number(row.party_size || 1) > 1" class="mt-2 flex flex-wrap gap-2">
-                      <span v-for="n in Number(row.party_size) - 1" :key="`${row.booking_id}-companion-${n}`" class="text-caption rounded-lg bg-gray-100 text-gray-500 px-2 py-1">同行 {{ n }}</span>
-                    </div>
+                    <div class="data-text text-muted mt-1"><a :href="`tel:${row.phone}`" class="underline decoration-gray-300 underline-offset-4">{{ row.phone }}</a></div>
                     <div v-if="row.original_player !== row.nickname" class="text-meta text-muted mt-1">原報名：{{ row.original_player }}</div>
-                    <div v-if="row.booked_by && row.booked_by !== row.nickname" class="text-caption text-gray-400 mt-1">代報：{{ row.booked_by }}</div>
-                    <div class="text-caption text-gray-400 mt-1">匯款後五碼：{{ row.remittance_last_five || '—' }}</div>
-                    <div v-if="row.operator" class="text-caption text-gray-400 mt-1">審核：{{ row.operator }}</div>
+                    <div v-if="row.booked_by && row.booked_by !== row.nickname" class="text-caption text-muted mt-1">代報：{{ row.booked_by }}</div>
+                    <div class="text-caption text-muted mt-1">匯款後五碼：{{ row.remittance_last_five || '—' }}</div>
+                    <div v-if="row.operator" class="text-caption text-muted mt-1">審核：{{ row.operator }}</div>
                   </div>
                   <status-pill :s="payState(row.financial_status === 'confirmed', row.booking_status === 'cancelled')"></status-pill>
                 </div>
+                <seat-strip v-if="seatStripVisible(row, adminSelectedSession.dupr_enabled)" class="mt-4" :seats="Number(row.party_size || 1)" :first-label="row.nickname"
+                  :beginners="seatBeginners(row)" :dupr-slots="row.dupr_slots || []" :show-dupr="Boolean(adminSelectedSession.dupr_enabled)"
+                  :editable="adminSelectedSession.status === 'open' && row.booking_status === 'active'" :dupr-editable="adminSelectedSession.status === 'open' && row.booking_status === 'active'"
+                  :busy="row.beginnerSaving || row.duprSaving" @beginner="(n, on) => toggleSeatBeginner(row, n, on)" @dupr="(n, on) => setDupr(row, n, on)"></seat-strip>
 
                 <div v-if="row.financial_entry_id && (Number(row.amount || 0) !== 0 || Number(row.package_delta || 0) !== 0 || row.financial_note)" class="mt-4 pt-4 data-text border-t border-line">
                   <div v-if="Number(row.package_delta || 0) !== 0" class="flex justify-between gap-4">
@@ -535,36 +568,30 @@
                 <div v-else-if="!row.financial_entry_id" class="mt-4 pt-4 data-text border-t border-line text-muted">未保留待確認財務紀錄</div>
 
                 <div v-if="adminSelectedSession.status === 'open' && row.booking_status === 'active'" class="mt-3">
-                  <div class="mt-3 mb-4 text-meta text-gray-600">
-                    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                      <label class="inline-flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" :checked="row.beginnerDraft ?? row.is_beginner" @change="row.beginnerDraft = $event.target.checked; row.beginnerSaveError = ''" :disabled="row.beginnerSaving" class="w-4 h-4 accent-indicator"><span>新手</span></label>
-                      <label v-if="Number(row.party_size || 1) > 1" class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap"><span>同行新手</span><input :value="row.companionBeginnerDraft ?? row.companion_beginner_count ?? 0" @input="row.companionBeginnerDraft = $event.target.value; row.beginnerSaveError = ''" :disabled="row.beginnerSaving" type="number" min="0" :max="Number(row.party_size) - 1" step="1" class="w-16 h-8 rounded-lg border border-line px-2 text-meta bg-white" :aria-label="'同行新手人數（不含本人）'"><span class="text-meta">位</span></label>
-                      <button v-if="beginnerRowChanged(row)" @click="saveInlineBeginners(row)" :disabled="row.beginnerSaving" class="min-h-0 h-8 px-3 rounded-lg border border-line bg-white text-meta font-semibold text-gray-600 disabled:opacity-50">{{ row.beginnerSaving ? '儲存中…' : '儲存' }}</button>
-                    </div>
-                    <div v-if="row.beginnerSaveError" role="alert" class="text-meta text-red-600 mt-2">{{ row.beginnerSaveError }}</div>
-                    <div v-if="row.beginnerRefreshError" role="status" class="mt-2 flex flex-wrap items-center gap-2 text-meta text-gray-600">
+                  <div class="mb-4 text-meta text-muted empty:hidden">
+                    <div v-if="row.beginnerSaveError" role="alert" class="text-meta text-red-600 mt-3">{{ row.beginnerSaveError }}</div>
+                    <div v-if="row.beginnerRefreshError" role="status" class="mt-2 flex flex-wrap items-center gap-2 text-meta text-muted">
                       <span>{{ row.beginnerRefreshError }}</span>
                       <button @click="retryBeginnerAvailability(row)" :disabled="row.beginnerRefreshing" class="min-h-0 rounded-lg border border-line bg-white px-3 py-2 font-semibold disabled:opacity-50">{{ row.beginnerRefreshing ? '更新中…' : '重新整理名額' }}</button>
                     </div>
                   </div>
                   <div class="flex gap-2">
                     <button v-if="row.financial_status === 'pending'" @click="confirmFinance(row)" class="flex-1 rounded-xl bg-brand-500 text-on-accent font-bold py-3">確認收款</button>
-                    <button v-if="row.financial_status === 'pending'" @click="openFinanceEdit(row)" class="rounded-xl border border-line bg-white px-4 font-bold text-gray-700">調整</button>
-                    <button v-if="row.financial_status === 'confirmed'" @click="reopenFinance(row)" class="w-full rounded-xl border border-line bg-white text-gray-700 font-bold py-3">改回待確認</button>
+                    <button v-if="row.financial_status === 'pending'" @click="openFinanceEdit(row)" class="rounded-xl border border-line bg-white px-4 font-bold text-ink">調整金額</button>
+                    <button v-if="row.financial_status === 'confirmed'" @click="reopenFinance(row)" class="w-full rounded-xl border border-line bg-white text-ink font-bold py-3">改回待確認</button>
                   </div>
-                  <div class="mt-3 pt-3 border-t border-line">
+                  <div v-if="row.financial_status === 'pending'" class="mt-3 pt-3 border-t border-line">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                      <div><div class="font-bold text-body">團體報名人數</div><div class="text-meta text-gray-600 mt-1">目前 {{ row.party_size }} 位（含參加者）</div></div>
+                      <div class="font-bold text-body">報名人數 {{ row.party_size }} 位</div>
                       <button v-if="row.financial_status === 'pending'" type="button" @click="toggleAdminPartyEdit(row)" :disabled="row.partySaving || adminActionLoading" class="rounded-xl border border-line bg-white px-4 py-3 text-meta font-bold text-ink disabled:opacity-50">{{ row.partyEditing ? '收合' : '調整人數' }}</button>
                     </div>
-                    <div v-if="row.financial_status !== 'pending'" class="mt-2 text-meta leading-relaxed text-gray-600">已確認收款，不能直接調整人數。</div>
                     <div v-if="row.partyEditing && row.financial_status === 'pending'" class="mt-4 border-t border-line pt-4 space-y-4">
                       <div class="flex items-center justify-between gap-2">
-                        <div><div class="font-semibold text-body">調整後總人數</div><div class="text-meta text-gray-500">含本人與同行者</div></div>
+                        <div class="font-semibold text-body">總人數</div>
                         <div class="flex items-center gap-2">
-                          <button type="button" @click="changeAdminPartySize(row,-1)" :disabled="row.partySaving || Number(row.partySizeDraft) <= 1" class="h-10 w-10 rounded-xl border border-line bg-white text-title font-bold disabled:opacity-40">−</button>
+                          <button type="button" @click="changeAdminPartySize(row,-1)" :disabled="row.partySaving || Number(row.partySizeDraft) <= 1" class="h-10 w-10 rounded-xl border border-line bg-white text-title font-bold disabled:opacity-50">−</button>
                           <span class="w-7 text-center text-title font-bold">{{ row.partySizeDraft }}</span>
-                          <button type="button" @click="changeAdminPartySize(row,1)" :disabled="row.partySaving || Number(row.partySizeDraft) >= Math.max(1,Number(adminSelectedSession.capacity)-(Number(adminSelectedSession.registered_count)-Number(row.party_size)))" class="h-10 w-10 rounded-xl border border-line bg-white text-title font-bold disabled:opacity-40">＋</button>
+                          <button type="button" @click="changeAdminPartySize(row,1)" :disabled="row.partySaving || Number(row.partySizeDraft) >= Math.max(1,Number(adminSelectedSession.capacity)-(Number(adminSelectedSession.registered_count)-Number(row.party_size)))" class="h-10 w-10 rounded-xl border border-line bg-white text-title font-bold disabled:opacity-50">＋</button>
                         </div>
                       </div>
                       <label class="inline-flex items-center gap-2 text-body font-medium"><input v-model="row.partyIsBeginnerDraft" type="checkbox" :disabled="row.partySaving" class="h-4 w-4 accent-indicator">參加者是新手</label>
@@ -580,7 +607,7 @@
                           <input v-model.number="row.partyUnitsDraft" type="number" min="0" :max="Number(row.partySizeDraft)*Number(adminSelectedSession.default_package_units||0)" step="1" inputmode="numeric" :disabled="row.partySaving" class="mt-2 h-11 w-full rounded-lg border border-line bg-white px-3 text-body">
                         </label>
                       </div>
-                      <div class="text-meta text-gray-600">已依人數預填金額，核對後儲存，付款維持待確認。</div>
+                      <div class="text-meta text-muted">已依人數預填金額</div>
                       <div v-if="row.partySaveError" role="alert" class="rounded-xl bg-red-50 px-3 py-2 text-meta text-red-700">{{ row.partySaveError }}</div>
                       <div class="flex gap-2">
                         <button type="button" @click="toggleAdminPartyEdit(row)" :disabled="row.partySaving" class="flex-1 rounded-xl border border-line bg-white py-3 text-body font-bold">取消</button>
@@ -588,8 +615,8 @@
                       </div>
                     </div>
                   </div>
-                  <div class="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-gray-100">
-                    <button @click="openAdminSubstitute(row)" class="rounded-xl border border-line bg-white text-gray-700 font-bold py-3 flex items-center justify-center gap-2">
+                  <div class="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-line">
+                    <button @click="openAdminSubstitute(row)" class="rounded-xl border border-line bg-white text-ink font-bold py-3 flex items-center justify-center gap-2">
                       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
                       更換參加者
                     </button>
@@ -602,12 +629,12 @@
               </div>
             </div>
             <div v-if="adminWaitlist.length" class="waitlist-line px-5 py-4 border-t border-line">
-              <div class="font-semibold text-gray-600 mb-1">候補 {{ adminWaitlist.length }}</div>
+              <div class="font-semibold text-muted mb-1">候補 {{ adminWaitlist.length }}</div>
               <div v-for="w in adminWaitlist" :key="w.player_id" class="flex items-center justify-between gap-3 py-1">
-                <span class="flex flex-wrap gap-x-3"><span>{{ w.position }}. {{ w.nickname }}<template v-if="w.party_size > 1">&nbsp;+{{ w.party_size - 1 }}</template></span><span>{{ w.phone }}</span></span>
+                <span class="flex flex-wrap gap-x-3"><span>{{ w.position }}. {{ w.nickname }}<template v-if="w.party_size > 1">&nbsp;+{{ w.party_size - 1 }}</template></span><a :href="`tel:${w.phone}`" class="underline decoration-gray-300 underline-offset-4">{{ w.phone }}</a></span>
                 <span class="flex items-center gap-3 shrink-0">
-                  <button v-if="adminSelectedSession.status === 'open'" @click="promoteWaitlist(w)" :disabled="promotingWaitlist || w.party_size > adminRemainingSpots" type="button" class="min-h-0 h-8 px-3 rounded-lg bg-brand-500 text-on-accent font-semibold disabled:bg-gray-100 disabled:text-gray-400">加入報名</button>
-                  <button @click="leaveWaitlist(adminSelectedSession.session_id, w.player_id, true)" type="button" class="min-h-0 h-8 px-1 font-semibold underline underline-offset-4">移除</button>
+                  <button v-if="adminSelectedSession.status === 'open'" @click="promoteWaitlist(w)" :disabled="promotingWaitlist || w.party_size > adminRemainingSpots" type="button" class="hit min-h-0 h-8 px-3 rounded-lg border border-line bg-white text-ink font-semibold disabled:opacity-50">加入報名</button>
+                  <button @click="leaveWaitlist(adminSelectedSession.session_id, w.player_id, true, w.nickname)" type="button" class="hit min-h-0 h-8 px-1 font-semibold underline underline-offset-4">移除</button>
                 </span>
               </div>
             </div>
@@ -622,7 +649,7 @@
               <h1 class="text-heading font-bold">快速預約，即刻開打</h1>
               <p class="mt-2 mb-0 flex items-start gap-2 text-meta text-white/70">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="shrink-0 mt-0.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-                <span>報名成功後再匯款，並附上後五碼</span>
+                <span>報名成功後再匯款，附上後五碼或暱稱</span>
               </p>
             </div>
 
@@ -640,7 +667,7 @@
                 <div class="p-5">
                 <div class="flex items-start justify-between gap-4">
                   <div>
-                    <div class="text-meta font-bold text-gray-600 mb-1 flex items-center gap-2">
+                    <div class="text-meta font-bold text-muted mb-1 flex items-center gap-2">
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                       <a v-if="session.venue_url" :href="session.venue_url" target="_blank" rel="noopener noreferrer" class="hover:text-brand-700" @click.stop>{{ session.venue }}</a>
                       <span v-else>{{ session.venue }}</span>
@@ -651,10 +678,10 @@
                   <status-pill :s="sessionState(session)"></status-pill>
                 </div>
 
-                <div class="mt-4 data-text text-gray-600 flex flex-col gap-2">
+                <div class="mt-4 data-text text-muted flex flex-col gap-2">
                   <div class="flex items-center gap-2">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    <span>{{ session.category }}</span>
+                    <span>{{ categoryText(session.category) }}</span><span v-if="isDuprSession(session)" class="tag">DUPR</span>
                   </div>
                   <div class="flex items-center gap-2 text-ink font-semibold">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
@@ -664,7 +691,7 @@
 
                 <div class="mt-4">
                   <div class="flex justify-between items-start gap-3 data-text mb-2">
-                    <div class="text-muted flex flex-wrap items-center gap-x-3 gap-y-1"><span>{{ session.status === 'open' ? `剩 ${session.remaining_spots} 個名額` : '最終名單' }}</span><template v-if="session.status === 'open' && Number(session.beginner_capacity) > 0"><span>新手名額剩 {{ session.beginner_remaining }} 位</span></template></div>
+                    <div class="text-muted flex flex-wrap items-center gap-x-3 gap-y-1"><span>{{ session.status === 'open' ? (session.remaining_spots > 0 ? `剩 ${session.remaining_spots} 個名額` : '已額滿') : '最終名單' }}</span><template v-if="session.status === 'open' && Number(session.beginner_capacity) > 0"><span>新手名額剩 {{ session.beginner_remaining }} 位</span></template></div>
                     <span class="font-bold shrink-0">{{ session.registered_count }} / {{ session.capacity }}</span>
                   </div>
                   <div class="w-full h-2 rounded-full bg-gray-100 overflow-hidden">
@@ -677,7 +704,7 @@
               </article>
 
               <div v-if="filteredPublicSessions.length === 0" class="desktop-grid-full rounded-3xl border border-dashed border-gray-300 bg-white p-10 text-center text-muted">
-                目前沒有開放的場次
+                沒有開放的場次
               </div>
               <button v-if="publicSessionsHasMore" @click="loadMorePublicSessions" class="desktop-grid-full w-full rounded-xl border border-line bg-white font-bold py-3">顯示更多場次</button>
             </div>
@@ -697,11 +724,11 @@
             <template v-else>
               <div class="grid grid-cols-2 gap-3">
                 <div class="rounded-3xl bg-ink text-white p-5 shadow-card">
-                  <div class="text-meta text-gray-300">目前套票餘額</div>
+                  <div class="text-meta text-gray-300">套票餘額</div>
                   <div class="text-display font-bold mt-1">{{ packageBalance }} <span class="text-body font-medium">次</span></div>
                 </div>
                 <div class="rounded-3xl bg-white border border-line p-5 shadow-card">
-                  <div class="text-meta text-muted">目前帳號</div>
+                  <div class="text-meta text-muted">帳號</div>
                   <div class="text-lead font-bold mt-1 truncate">{{ profile?.nickname }}</div>
                   <div class="text-meta text-muted mt-1">{{ profile?.phone }}</div>
                 </div>
@@ -720,36 +747,34 @@
                 <article v-for="row in myBookings" :key="row.booking_id" class="glass-surface rounded-3xl border border-line shadow-card p-5">
                   <div class="flex items-start justify-between gap-4">
                     <div>
-                      <div class="text-meta font-bold text-gray-600 flex items-center gap-2">
+                      <div class="text-meta font-bold text-muted flex items-center gap-2">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                         <span>{{ row.venue }}</span>
                       </div>
                       <div class="font-bold text-title mt-1">{{ formatDateShort(row.start_at) }}</div>
                       <div class="text-body font-semibold mt-1">{{ formatTimeRange(row.start_at, row.end_at) }}</div>
                     </div>
-                    <status-pill :s="payState(row.payment_status === 'confirmed')"></status-pill>
+                    <status-pill :s="payState(row.payment_status === 'confirmed', row.booking_status === 'cancelled')"></status-pill>
                   </div>
                   <div class="data-text text-muted mt-3 flex items-center gap-2">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
-                    <span>{{ row.category }}</span>
+                    <span>{{ categoryText(row.category) }}</span><span v-if="isDuprSession(row)" class="tag">DUPR</span>
                   </div>
-                  <div v-if="!row.is_my_participation" class="mt-2 data-text text-gray-600">代報：{{ row.participant_nickname }}</div>
-                  <div v-if="Number(row.party_size || 1) > 1" class="mt-2 data-text text-gray-600">{{ row.party_size }} 位，同行 {{ Number(row.party_size) - 1 }}</div>
+                  <div v-if="!row.is_my_participation" class="mt-2 data-text text-muted">參加者：{{ row.participant_nickname }}</div>
+                  <seat-strip v-if="seatStripVisible(row, row.dupr_enabled)" class="mt-3" :seats="Number(row.party_size || 1)" :first-label="row.participant_nickname || '本人'"
+                    :beginners="seatBeginners(row)" :dupr-slots="row.dupr_slots || []" :show-dupr="Boolean(row.dupr_enabled)"
+                    :editable="row.booking_status === 'active' && row.session_status === 'open'" :dupr-editable="row.booking_status === 'active' && row.session_status === 'open'"
+                    :busy="row.beginnerSaving || row.duprSaving" @beginner="(n, on) => toggleSeatBeginner(row, n, on)" @dupr="(n, on) => setDupr(row, n, on)"></seat-strip>
 
-                  <div class="mt-4 pt-4 data-text border-t border-line">
-                    <div class="flex justify-between"><span class="text-muted">金額</span><span class="font-semibold">NT$&nbsp;{{ money(row.amount || 0) }}</span></div>
-                    <div class="flex justify-between mt-2"><span class="text-muted">套票</span><span class="font-semibold">{{ signedUnits(row.package_delta || 0) }}</span></div>
-                    <div class="flex justify-between mt-2"><span class="text-muted">場次狀態</span><span class="font-semibold">{{ sessionDbStatusText(row.session_status) }}</span></div>
+                  <div v-if="Number(row.amount || 0) !== 0 || Number(row.package_delta || 0) !== 0 || row.session_status !== 'open'" class="mt-4 pt-4 data-text border-t border-line space-y-2">
+                    <div v-if="Number(row.amount || 0) !== 0" class="flex justify-between"><span class="text-muted">金額</span><span class="font-semibold">NT$&nbsp;{{ money(row.amount) }}</span></div>
+                    <div v-if="Number(row.package_delta || 0) !== 0" class="flex justify-between"><span class="text-muted">套票</span><span class="font-semibold">{{ signedUnits(row.package_delta) }}</span></div>
+                    <div v-if="row.session_status !== 'open'" class="flex justify-between"><span class="text-muted">場次</span><span class="font-semibold">{{ sessionDbStatusText(row.session_status) }}</span></div>
                   </div>
 
-<div v-if="row.booking_status === 'active' && row.session_status === 'open'"><div class="mt-3 text-meta text-gray-600">
-  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-    <label class="inline-flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" :checked="row.beginnerDraft ?? row.is_beginner" @change="row.beginnerDraft = $event.target.checked; row.beginnerSaveError = ''" :disabled="row.beginnerSaving" class="w-4 h-4 accent-indicator"><span>新手</span></label>
-    <label v-if="Number(row.party_size || 1) > 1" class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap"><span>同行新手</span><input :value="row.companionBeginnerDraft ?? row.companion_beginner_count ?? 0" @input="row.companionBeginnerDraft = $event.target.value; row.beginnerSaveError = ''" :disabled="row.beginnerSaving" type="number" min="0" :max="Number(row.party_size) - 1" step="1" class="w-16 h-8 rounded-lg border border-line px-2 text-meta bg-white" :aria-label="'同行新手人數（不含本人）'"><span class="text-meta">位</span></label>
-    <button v-if="beginnerRowChanged(row)" @click="saveInlineBeginners(row)" :disabled="row.beginnerSaving" class="min-h-0 h-8 px-3 rounded-lg border border-line bg-white text-meta font-semibold text-gray-600 disabled:opacity-50">{{ row.beginnerSaving ? '儲存中…' : '儲存' }}</button>
-  </div>
-  <div v-if="row.beginnerSaveError" role="alert" class="text-meta text-red-600 mt-2">{{ row.beginnerSaveError }}</div>
-                    <div v-if="row.beginnerRefreshError" role="status" class="mt-2 flex flex-wrap items-center gap-2 text-meta text-gray-600">
+<div v-if="row.booking_status === 'active' && row.session_status === 'open'"><div class="text-meta text-muted empty:hidden">
+  <div v-if="row.beginnerSaveError" role="alert" class="text-meta text-red-600 mt-3">{{ row.beginnerSaveError }}</div>
+                    <div v-if="row.beginnerRefreshError" role="status" class="mt-2 flex flex-wrap items-center gap-2 text-meta text-muted">
                       <span>{{ row.beginnerRefreshError }}</span>
                       <button @click="retryBeginnerAvailability(row)" :disabled="row.beginnerRefreshing" class="min-h-0 rounded-lg border border-line bg-white px-3 py-2 font-semibold disabled:opacity-50">{{ row.beginnerRefreshing ? '更新中…' : '重新整理名額' }}</button>
                     </div>
@@ -759,7 +784,7 @@
                     <button @click="cancelMyBooking(row)" class="flex-1 rounded-xl border border-red-200 text-red-600 font-bold py-3">取消報名</button>
                   </div>
                 </article>
-                <div v-if="myBookings.length === 0" class="desktop-grid-full rounded-3xl border border-dashed border-gray-300 bg-white p-10 text-center text-muted">目前沒有報名紀錄</div>
+                <div v-if="myBookings.length === 0" class="desktop-grid-full rounded-3xl border border-dashed border-gray-300 bg-white p-10 text-center text-muted">沒有報名紀錄</div>
                 <button v-if="myBookingsHasMore" @click="loadMoreBookings" class="desktop-grid-full w-full rounded-xl border border-line bg-white font-bold py-3">更多歷史紀錄</button>
               </div>
 
@@ -767,38 +792,23 @@
                 <div class="bg-white rounded-3xl border border-line overflow-hidden">
                   <div class="px-4 py-3 border-b border-line flex items-center justify-between gap-3">
                     <div class="font-bold">套票與收支</div>
-                    <div class="text-meta text-muted">目前 {{ myFinance.length }} 筆</div>
+                    <div class="text-meta text-muted">{{ myFinance.length }} 筆</div>
                   </div>
-                  <div v-if="myFinance.length" class="overflow-x-auto app-scroll">
-                    <table class="w-full min-w-[720px] text-left text-body">
-                      <thead class="bg-gray-50 text-gray-600 border-b border-line">
-                        <tr>
-                          <th class="px-3 py-3 font-semibold whitespace-nowrap">時間</th>
-                          <th class="px-3 py-3 font-semibold min-w-[180px]">備註</th>
-                          <th class="px-3 py-3 font-semibold whitespace-nowrap text-right">金額</th>
-                          <th class="px-3 py-3 font-semibold whitespace-nowrap text-right">套票</th>
-                          <th class="px-3 py-3 font-semibold whitespace-nowrap text-right">餘額</th>
-                          <th class="px-3 py-3 font-semibold whitespace-nowrap">狀態</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-gray-100">
-                        <tr v-for="row in myFinance" :key="row.entry_id" class="align-top hover:bg-gray-50 transition-colors">
-                          <td class="px-3 py-3 whitespace-nowrap text-gray-600">{{ formatDateTime(row.created_at) }}</td>
-                          <td class="px-3 py-3 text-gray-700">
-                            <div class="font-medium">{{ row.note || '財務紀錄' }}</div>
-                            <div v-if="row.venue" class="text-meta text-muted mt-1">{{ row.venue }}</div>
-                          </td>
-                          <td class="px-3 py-3 text-right font-bold text-ink whitespace-nowrap">NT$&nbsp;{{ money(row.amount || 0) }}</td>
-                          <td class="px-3 py-3 text-right font-semibold whitespace-nowrap" :class="row.package_delta ? 'text-ink' : 'text-gray-400'">{{ row.package_delta ? signedUnits(row.package_delta) : '—' }}</td>
-                          <td class="px-3 py-3 text-right font-medium whitespace-nowrap">{{ row.package_balance_after ?? '—' }}</td>
-                          <td class="px-3 py-3 whitespace-nowrap">
-                            <status-pill :s="payState(row.status === 'confirmed')"></status-pill>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
+                  <div v-if="myFinance.length" class="divide-y divide-line">
+                    <div v-for="row in myFinance" :key="row.entry_id" class="p-4 flex items-start justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="font-semibold">{{ row.note || '財務紀錄' }}</div>
+                        <div class="text-meta text-muted mt-1">{{ formatDateTime(row.created_at) }}<span v-if="row.venue" class="ml-3">{{ row.venue }}</span></div>
+                        <status-pill class="mt-2" :s="payState(row.status === 'confirmed')"></status-pill>
+                      </div>
+                      <div class="text-right shrink-0 data-text">
+                        <div v-if="row.amount || !row.package_delta" class="font-bold">NT$&nbsp;{{ money(row.amount || 0) }}</div>
+                        <div v-if="row.package_delta" class="font-bold">{{ signedUnits(row.package_delta) }} 次</div>
+                        <div v-if="row.package_balance_after != null" class="text-meta text-muted mt-1">餘 {{ row.package_balance_after }} 次</div>
+                      </div>
+                    </div>
                   </div>
-                  <div v-else class="p-10 text-center text-muted">目前沒有財務紀錄</div>
+                  <div v-else class="p-10 text-center text-muted">沒有財務紀錄</div>
                 </div>
                 <button v-if="myFinanceHasMore" @click="loadMoreFinance" class="mt-3 w-full rounded-xl border border-line bg-white font-bold py-3">更多歷史紀錄</button>
               </div>
@@ -810,9 +820,9 @@
                   </div>
                   <div>
                     <div class="font-bold text-body">付款</div>
-                    <p class="text-meta text-muted mt-1 mb-0">匯款或 LINE Pay，附上後五碼或暱稱，主辦方核對後確認。</p>
+                    <p class="text-meta text-muted mt-1 mb-0">報名成功後再匯款或 LINE Pay，附上後五碼或暱稱，主辦方核對後確認。</p>
                     <div class="mt-3 flex flex-wrap gap-2">
-                      <button @click="openPaymentQr" :disabled="paymentQrLoading" type="button" class="min-h-0 h-10 inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3 text-meta font-semibold text-ink disabled:opacity-50">
+                      <button @click="openPaymentQr" :disabled="paymentQrLoading" type="button" class="hit min-h-0 h-10 inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3 text-meta font-semibold text-ink disabled:opacity-50">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3h-6zM21 12v3M12 3v3M12 12h3M12 18v3"/></svg>
                         收款 QR Code
                       </button>
@@ -852,7 +862,7 @@
                 <article v-for="session in adminSessions" :key="session.session_id" class="glass-surface rounded-3xl border border-line shadow-card p-5">
                   <div class="flex justify-between gap-4 items-start">
                     <div>
-                      <div class="text-meta font-bold text-gray-600 flex items-center gap-2">
+                      <div class="text-meta font-bold text-muted flex items-center gap-2">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                         <span>{{ session.venue }}</span>
                       </div>
@@ -860,25 +870,25 @@
                       <div class="font-semibold mt-1">{{ formatTimeRange(session.start_at, session.end_at) }}</div>
                       <div class="data-text text-muted mt-2 flex items-center gap-2">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
-                        <span>{{ session.category }}</span>
+                        <span>{{ categoryText(session.category) }}</span><span v-if="isDuprSession(session)" class="tag">DUPR</span>
                       </div>
                     </div>
                     <status-pill class="self-start" :s="sessionDbState(session.status)"></status-pill>
                   </div>
                   <div class="mt-4 grid grid-cols-3 gap-2 data-text">
                     <div class="rounded-xl bg-gray-50 p-3 text-center"><div class="text-caption text-muted">報名</div><div class="font-bold mt-1">{{ session.registered_count }}/{{ session.capacity }}</div></div>
-                    <div class="rounded-xl bg-amber-50 p-3 text-center"><div class="text-caption text-amber-700">待確認</div><div class="font-bold text-amber-700 mt-1">{{ session.pending_count }}</div></div>
-                    <div class="rounded-xl bg-emerald-50 p-3 text-center"><div class="text-caption text-emerald-700">已付款</div><div class="font-bold text-emerald-700 mt-1">{{ session.confirmed_count }}</div></div>
+                    <div class="rounded-xl bg-gray-50 p-3 text-center"><div class="text-caption text-muted">待確認</div><div class="font-bold mt-1" :class="session.pending_count > 0 ? 'text-amber-700' : 'text-ink'">{{ session.pending_count }}</div></div>
+                    <div class="rounded-xl bg-gray-50 p-3 text-center"><div class="text-caption text-muted">已付款</div><div class="font-bold text-emerald-700 mt-1">{{ session.confirmed_count }}</div></div>
                   </div>
                   <button
                     @click="openAdminSession(session)"
                     class="mt-4 w-full rounded-xl border font-bold py-3 transition"
                     :class="['settled','cancelled'].includes(session.status)
-                      ? 'border-gray-200 bg-gray-100 text-gray-500'
+                      ? 'border-line bg-gray-100 text-muted'
                       : 'border-brand-200 bg-brand-50 text-brand-700'"
                   >{{ ['settled','cancelled'].includes(session.status) ? '檢視名單' : '檢視與處理名單' }}</button>
                 </article>
-                <div v-if="adminSessions.length === 0" class="desktop-grid-full rounded-3xl border border-dashed border-gray-300 bg-white p-10 text-center text-muted">目前沒有場次</div>
+                <div v-if="adminSessions.length === 0" class="desktop-grid-full rounded-3xl border border-dashed border-gray-300 bg-white p-10 text-center text-muted">沒有場次</div>
                 <button v-if="adminSessionsHasMore" @click="loadMoreAdminSessions" class="desktop-grid-full w-full rounded-xl border border-line bg-white font-bold py-3">顯示更多場次</button>
               </div>
 
@@ -888,7 +898,7 @@
                     <div>
                       <div class="font-bold text-lead">球友與套票</div>
                     </div>
-                    <button @click="openPackagePlans" class="min-h-0 h-10 px-3 rounded-xl border border-line bg-white text-ink font-bold text-meta inline-flex items-center gap-2">
+                    <button @click="openPackagePlans" class="hit min-h-0 h-10 px-3 rounded-xl border border-line bg-white text-ink font-bold text-meta inline-flex items-center gap-2">
                       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4V7z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>
                       <span>套票方案</span>
                     </button>
@@ -899,7 +909,7 @@
                   </div>
                   <button
                     @click="openCreateGuestPlayer"
-                    class="mt-2 w-full h-12 min-h-0 rounded-xl border border-line bg-white text-gray-700 font-bold inline-flex items-center justify-center gap-2 hover:bg-gray-50 transition"
+                    class="mt-2 w-full h-12 min-h-0 rounded-xl border border-line bg-white text-ink font-bold inline-flex items-center justify-center gap-2 hover:bg-gray-50 transition"
                   >
                     <svg width="17" height="17" viewBox="0 0 24 24"
                         fill="none" stroke="currentColor" stroke-width="2.2"
@@ -915,16 +925,16 @@
                 </div>
 
                 <div v-else class="desktop-card-grid mt-4 gap-3">
-                  <article v-for="row in adminPlayers" :key="row.player_id" class="bg-white rounded-3xl border border-line shadow-card p-4" :class="row.account_status === 'disabled' ? 'opacity-65' : ''">
+                  <article v-for="row in adminPlayers" :key="row.player_id" class="rounded-3xl border border-line shadow-card p-4" :class="row.account_status === 'disabled' ? 'bg-gray-50' : 'bg-white'">
                     <div class="flex items-start justify-between gap-3">
                       <div class="flex items-start gap-3 min-w-0 flex-1">
-                        <button @click="openAdminPlayer(row)" aria-label="編輯球友" title="編輯球友" class="mt-0.5 min-h-0 w-10 h-10 rounded-xl bg-brand-500 text-on-accent inline-flex items-center justify-center shadow-sm shrink-0 transition">
+                        <button @click="openAdminPlayer(row)" aria-label="編輯球友" title="編輯球友" class="hit mt-0.5 min-h-0 w-10 h-10 rounded-xl bg-brand-500 text-on-accent inline-flex items-center justify-center shadow-sm shrink-0 transition">
                           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
                         </button>
                         <div class="min-w-0 flex-1">
                           <div class="flex flex-wrap items-center gap-2">
                             <div class="font-bold text-lead truncate">{{ row.nickname }}</div>
-                            <span class="text-caption rounded-full px-2 py-1 font-bold" :class="row.is_registered ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'">{{ row.is_registered ? '已註冊' : '未註冊' }}</span>
+                            <span class="text-caption rounded-full px-2 py-1 font-bold" :class="row.is_registered ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-muted'">{{ row.is_registered ? '已註冊' : '未註冊' }}</span>
                             <status-pill v-if="row.account_status === 'disabled'" :s="accountState(true)"></status-pill>
                             <span v-if="row.dupr_rating != null" class="tag">DUPR {{ formatDupr(row.dupr_rating) }}</span>
                           </div>
@@ -967,7 +977,7 @@
                   </div>
                   <div v-if="adminFinance.length" class="overflow-x-auto app-scroll">
                     <table class="w-full min-w-[860px] text-left text-body">
-                      <thead class="bg-gray-50 text-gray-600 border-b border-line">
+                      <thead class="bg-gray-50 text-muted border-b border-line">
                         <tr>
                           <th class="px-3 py-3 font-semibold whitespace-nowrap">時間</th>
                           <th class="px-3 py-3 font-semibold whitespace-nowrap">球友</th>
@@ -982,10 +992,10 @@
                       </thead>
                       <tbody class="divide-y divide-gray-100">
                         <tr v-for="row in adminFinance" :key="row.entry_id" class="align-top hover:bg-gray-50 transition-colors">
-                          <td class="px-3 py-3 whitespace-nowrap text-gray-600">{{ formatDateTime(row.created_at) }}</td>
+                          <td class="px-3 py-3 whitespace-nowrap text-muted">{{ formatDateTime(row.created_at) }}</td>
                           <td class="px-3 py-3">
                             <div class="font-semibold">{{ row.nickname }}</div>
-                            <div v-if="Number(row.party_size || 1) > 1" class="text-caption text-gray-500 font-semibold mt-1">{{ row.party_size }} 位，同行 {{ Number(row.party_size) - 1 }}</div>
+                            <div v-if="Number(row.party_size || 1) > 1" class="text-caption text-muted font-semibold mt-1">{{ row.party_size }} 位，同行 {{ Number(row.party_size) - 1 }}</div>
                             <div class="text-meta text-muted mt-1">{{ row.phone }}</div>
                           </td>
                           <td class="px-3 py-3 text-right font-medium">{{ row.package_balance_after ?? '—' }}</td>
@@ -993,8 +1003,8 @@
                           <td class="px-3 py-3 text-right font-medium">{{ signedUnits(row.package_delta) }}</td>
                           <td class="px-3 py-3 whitespace-nowrap"><status-pill :s="payState(row.status === 'confirmed')"></status-pill></td>
                           <td class="px-3 py-3 whitespace-nowrap font-medium tabular-nums">{{ row.remittance_last_five || '—' }}</td>
-                          <td class="px-3 py-3 whitespace-nowrap text-meta text-gray-400">{{ row.operator || '—' }}</td>
-                          <td class="px-3 py-3 text-gray-600">{{ row.note || '—' }}<span v-if="row.venue" class="ml-3">{{ row.venue }}</span></td>
+                          <td class="px-3 py-3 whitespace-nowrap text-meta text-muted">{{ row.operator || '—' }}</td>
+                          <td class="px-3 py-3 text-muted">{{ row.note || '—' }}<span v-if="row.venue" class="ml-3">{{ row.venue }}</span></td>
                         </tr>
                       </tbody>
                     </table>
@@ -1012,15 +1022,15 @@
     <!-- Bottom nav -->
     <nav v-if="!subView" class="app-nav relative z-30 bg-canvas border-t border-line safe-bottom">
       <div class="h-[72px] flex items-stretch">
-        <button @click="goTab('home')" class="flex-1 min-h-0 flex flex-col items-center justify-center gap-1 transition" :class="activeTab === 'home' ? 'text-brand-600' : 'text-gray-400'">
+        <button @click="goTab('home')" class="flex-1 min-h-0 flex flex-col items-center justify-center gap-1 transition" :class="activeTab === 'home' ? 'text-brand-600' : 'text-muted'">
           <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
           <span class="text-meta font-bold">找球敘</span>
         </button>
-        <button @click="goTab('records')" class="flex-1 min-h-0 flex flex-col items-center justify-center gap-1 transition" :class="activeTab === 'records' ? 'text-brand-600' : 'text-gray-400'">
+        <button @click="goTab('records')" class="flex-1 min-h-0 flex flex-col items-center justify-center gap-1 transition" :class="activeTab === 'records' ? 'text-brand-600' : 'text-muted'">
           <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
           <span class="text-meta font-bold">我的紀錄</span>
         </button>
-        <button v-if="profile?.role === 'admin'" @click="goTab('admin')" class="flex-1 min-h-0 flex flex-col items-center justify-center gap-1 transition" :class="activeTab === 'admin' ? 'text-brand-600' : 'text-gray-400'">
+        <button v-if="profile?.role === 'admin'" @click="goTab('admin')" class="flex-1 min-h-0 flex flex-col items-center justify-center gap-1 transition" :class="activeTab === 'admin' ? 'text-brand-600' : 'text-muted'">
           <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
           <span class="text-meta font-bold">管理</span>
         </button>
@@ -1029,7 +1039,7 @@
 
     <!-- PAYMENT QR SHEET -->
     <Transition name="fade">
-      <div v-if="showPaymentQr" class="absolute inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-end" @click.self="closePaymentQr">
+      <div v-if="showPaymentQr" class="absolute inset-0 z-[60] bg-ink/40 backdrop-blur-sm flex items-end" @click.self="closePaymentQr">
         <div role="dialog" aria-modal="true" aria-labelledby="payment-qr-title" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float overflow-y-auto app-scroll">
           <div class="flex items-center justify-between gap-3 mb-4">
             <h2 id="payment-qr-title" class="text-heading font-bold">收款 QR Code</h2>
@@ -1043,8 +1053,8 @@
             <img :src="paymentQrUrl" alt="國泰世華銀行收款 QR Code" class="block w-full max-w-[340px] h-auto mx-auto rounded-xl" style="-webkit-touch-callout: default; user-select: auto;" @error="paymentQrError = '收款碼載入失敗，請關閉後再試一次'">
             <p class="text-meta text-muted text-center mt-3">長按圖片可儲存至相簿</p>
             <div class="mt-4 grid grid-cols-2 gap-3">
-              <a :href="paymentQrUrl" :download="paymentQrFilename" class="min-h-[44px] rounded-xl border border-line bg-white text-gray-700 font-semibold flex items-center justify-center">下載圖片</a>
-              <a :href="paymentQrUrl" target="_blank" rel="noopener noreferrer" class="min-h-[44px] rounded-xl border border-line bg-white text-gray-700 font-semibold flex items-center justify-center">開啟原圖</a>
+              <a :href="paymentQrUrl" :download="paymentQrFilename" class="min-h-[44px] rounded-xl border border-line bg-white text-ink font-semibold flex items-center justify-center">下載圖片</a>
+              <a :href="paymentQrUrl" target="_blank" rel="noopener noreferrer" class="min-h-[44px] rounded-xl border border-line bg-white text-ink font-semibold flex items-center justify-center">開啟原圖</a>
             </div>
           </template>
         </div>
@@ -1053,7 +1063,7 @@
 
     <!-- AUTH SHEET -->
     <Transition name="fade">
-      <div v-if="showAuth" class="absolute inset-0 z-50 bg-ink/45 backdrop-blur-[3px] flex items-end" @click.self="showAuth = false">
+      <div v-if="showAuth" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showAuth = false">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl safe-bottom shadow-float overflow-hidden">
             <div class="pt-3 flex justify-center">
@@ -1069,7 +1079,7 @@
                   <h2 class="text-display font-bold">{{ authMode === 'login' ? '登入球敘' : '建立帳號' }}</h2>
                   
                 </div>
-                <button @click="showAuth = false" aria-label="關閉" class="w-11 h-11 min-h-0 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center hover:bg-gray-200 transition">
+                <button @click="showAuth = false" aria-label="關閉" class="w-11 h-11 min-h-0 rounded-full bg-gray-100 text-muted flex items-center justify-center hover:bg-gray-200 transition">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                 </button>
               </div>
@@ -1078,31 +1088,31 @@
                 <div v-if="authMode === 'register'">
                   <label class="text-body font-bold block mb-2">球場暱稱</label>
                   <div class="relative">
-                    <div class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                    <div class="absolute left-4 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
                       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                     </div>
-                    <input v-model.trim="authForm.nickname" type="text" autocomplete="nickname" placeholder="輸入球場暱稱" class="w-full h-14 rounded-2xl border border-line bg-gray-50/70 pl-12 pr-4 outline-none transition focus:bg-white focus:border-indicator focus:ring-4 focus:ring-brand-50">
+                    <input v-model.trim="authForm.nickname" type="text" autocomplete="nickname" placeholder="輸入球場暱稱" class="w-full h-14 rounded-2xl border border-line bg-gray-50 pl-12 pr-4 outline-none transition focus:bg-white focus:border-indicator focus:ring-4 focus:ring-brand-50">
                   </div>
                 </div>
 
                 <div>
                   <label class="text-body font-bold block mb-2">手機號碼</label>
                   <div class="relative">
-                    <div class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                    <div class="absolute left-4 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
                       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 18h6"/></svg>
                     </div>
-                    <input v-model.trim="authForm.phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXX" class="w-full h-14 rounded-2xl border border-line bg-gray-50/70 pl-12 pr-4 outline-none transition focus:bg-white focus:border-indicator focus:ring-4 focus:ring-brand-50">
+                    <input v-model.trim="authForm.phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXX" class="w-full h-14 rounded-2xl border border-line bg-gray-50 pl-12 pr-4 outline-none transition focus:bg-white focus:border-indicator focus:ring-4 focus:ring-brand-50">
                   </div>
                 </div>
 
                 <div>
                   <label class="text-body font-bold block mb-2">密碼</label>
                   <div class="relative">
-                    <div class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                    <div class="absolute left-4 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
                       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
                     </div>
-                    <input v-model="authForm.password" :type="showPassword ? 'text' : 'password'" :autocomplete="authMode === 'login' ? 'current-password' : 'new-password'" placeholder="至少 8 碼" @keyup.enter="submitAuth" class="w-full h-14 rounded-2xl border border-line bg-gray-50/70 pl-12 pr-14 outline-none transition focus:bg-white focus:border-indicator focus:ring-4 focus:ring-brand-50">
-                    <button type="button" @click="showPassword = !showPassword" :aria-label="showPassword ? '隱藏密碼' : '顯示密碼'" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 min-h-0 rounded-xl text-gray-400 hover:text-ink hover:bg-gray-100 flex items-center justify-center transition">
+                    <input v-model="authForm.password" :type="showPassword ? 'text' : 'password'" :autocomplete="authMode === 'login' ? 'current-password' : 'new-password'" placeholder="至少 8 碼" @keyup.enter="submitAuth" class="w-full h-14 rounded-2xl border border-line bg-gray-50 pl-12 pr-14 outline-none transition focus:bg-white focus:border-indicator focus:ring-4 focus:ring-brand-50">
+                    <button type="button" @click="showPassword = !showPassword" :aria-label="showPassword ? '隱藏密碼' : '顯示密碼'" class="hit absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 min-h-0 rounded-xl text-muted hover:text-ink hover:bg-gray-100 flex items-center justify-center transition">
                       <svg v-if="!showPassword" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                       <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6.5 0 10 8 10 8a18.6 18.6 0 0 1-2.1 3.2"/><path d="M6.6 6.6C3.8 8.5 2 12 2 12s3.5 8 10 8a9.8 9.8 0 0 0 4.1-.9"/></svg>
                     </button>
@@ -1114,7 +1124,7 @@
                   <span>{{ authError }}</span>
                 </div>
 
-<div v-if="authMode === 'register'" class="rounded-2xl border border-line bg-gray-50/70 p-4"><label class="flex items-center gap-3 cursor-pointer"><input type="checkbox" v-model="authForm.remittanceEnabled" class="w-5 h-5 accent-indicator"><span class="font-bold text-body">設定我的匯款後五碼</span></label><div v-if="authForm.remittanceEnabled" class="mt-4"><label for="authForm-last-five" class="block text-meta font-semibold mb-2">匯款帳號後五碼</label><input id="authForm-last-five" v-model="authForm.remittanceLastFive" @input="authForm.remittanceLastFive = $event.target.value.replace(/[^0-9]/g, '').slice(0, 5)" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="例如：00123" class="w-full h-14 rounded-xl border border-line bg-white px-4 tracking-widest outline-none focus:border-indicator focus:ring-4 focus:ring-brand-50"><p class="text-meta text-muted mt-2 mb-0 leading-5">填寫您常用匯款帳號的後五碼，方便主辦方核對款項。</p></div></div>
+<div v-if="authMode === 'register'" class="rounded-2xl border border-line bg-gray-50 p-4"><label class="flex items-center gap-3 cursor-pointer"><input type="checkbox" v-model="authForm.remittanceEnabled" class="w-5 h-5 accent-indicator"><span class="font-bold text-body">設定我的匯款後五碼</span></label><div v-if="authForm.remittanceEnabled" class="mt-4"><label for="authForm-last-five" class="block text-meta font-semibold mb-2">匯款帳號後五碼</label><input id="authForm-last-five" v-model="authForm.remittanceLastFive" @input="authForm.remittanceLastFive = $event.target.value.replace(/[^0-9]/g, '').slice(0, 5)" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="例如：00123" class="w-full h-14 rounded-xl border border-line bg-white px-4 tracking-widest outline-none focus:border-indicator focus:ring-4 focus:ring-brand-50"><p class="text-meta text-muted mt-2 mb-0 leading-5">方便主辦方核對款項</p></div></div>
                 <button @click="submitAuth" :disabled="authLoading" class="w-full h-14 min-h-0 rounded-2xl bg-brand-500 text-on-accent font-bold text-lead shadow-accent disabled:opacity-50 disabled:shadow-none transition">
                   {{ authLoading ? '處理中…' : (authMode === 'login' ? '登入' : '建立帳號') }}
                 </button>
@@ -1130,11 +1140,11 @@
 
     <!-- BOOKING SHEET -->
     <Transition name="fade">
-      <div v-if="showBooking" class="absolute inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end" @click.self="showBooking = false">
+      <div v-if="showBooking" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showBooking = false">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float">
             <div class="flex items-center justify-between"><h2 class="text-heading font-bold">{{ bookingWaitlistMode ? '加入候補' : '確認報名' }}</h2><button @click="showBooking = false" aria-label="關閉" class="w-11 h-11 min-h-0 rounded-full bg-gray-100 flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
-            <div class="mt-4 rounded-2xl bg-gray-50 p-4"><div class="font-bold flex flex-wrap gap-x-3"><span>{{ formatDateShort(selectedSession?.start_at) }}</span><span>{{ formatTimeRange(selectedSession?.start_at, selectedSession?.end_at) }}</span></div><div class="data-text text-gray-600 mt-1">{{ selectedSession?.venue }}</div></div>
+            <div class="mt-4 rounded-2xl bg-gray-50 p-4"><div class="font-bold flex flex-wrap gap-x-3"><span>{{ formatDateShort(selectedSession?.start_at) }}</span><span>{{ formatTimeRange(selectedSession?.start_at, selectedSession?.end_at) }}</span></div><div class="data-text text-muted mt-1">{{ selectedSession?.venue }}</div></div>
 
             <div class="mt-4 bg-gray-100 p-1 rounded-xl flex">
               <button @click="setBookingMode('self')" class="flex-1 h-11 min-h-0 rounded-lg font-bold text-body" :class="bookingForm.mode === 'self' ? 'bg-white shadow-sm' : 'text-muted'">我自己</button>
@@ -1144,9 +1154,16 @@
             <div v-if="bookingError" class="mt-4 rounded-xl bg-red-50 border border-red-100 text-red-700 p-3 data-text">{{ bookingError }}</div>
 
             <div class="mt-4 flex flex-col gap-4">
-              <div>
+              <div v-if="bookingForm.mode === 'self'">
+                <div class="font-bold mb-2">參加者</div>
+                <div class="h-12 rounded-xl bg-gray-50 px-4 flex items-center gap-3 min-w-0">
+                  <span class="font-semibold text-ink truncate">{{ bookingForm.nickname }}</span>
+                  <span class="data-text text-muted shrink-0">{{ bookingForm.phone }}</span>
+                </div>
+              </div>
+              <div v-else>
                 <label class="font-bold block mb-2" for="booking-nickname">參加者暱稱</label>
-                <input id="booking-nickname" v-model.trim="bookingForm.nickname" :readonly="bookingForm.mode === 'self'" type="text" autocomplete="off" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator read-only:bg-gray-50">
+                <input id="booking-nickname" v-model.trim="bookingForm.nickname" type="text" autocomplete="off" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator">
                 <div v-if="bookingForm.mode === 'friend' && !friendPick && friendResults.length" class="mt-2 rounded-xl border border-line overflow-hidden divide-y divide-line" role="listbox" aria-label="符合的球友">
                   <button v-for="p in friendResults" :key="p.player_id" @click="pickFriend(p)" type="button" role="option" class="w-full h-12 min-h-0 px-4 bg-white flex items-center justify-between gap-3 text-left">
                     <span class="font-semibold truncate">{{ p.nickname }}</span>
@@ -1155,47 +1172,39 @@
                 </div>
               </div>
               <div>
+                <template v-if="bookingForm.mode === 'friend'">
                 <label class="font-bold block mb-2">參加者手機</label>
-                <div v-if="bookingForm.mode === 'friend' && friendPick" class="h-12 rounded-xl border border-line bg-gray-50 px-4 flex items-center justify-between gap-3">
-                  <span class="data-text text-gray-600">已選擇球友，末三碼 {{ friendPick.phone_tail }}</span>
-                  <button @click="clearFriendPick" type="button" class="min-h-0 h-8 text-meta font-semibold text-ink underline underline-offset-4">手動輸入</button>
+                <div v-if="friendPick" class="h-12 rounded-xl border border-line bg-gray-50 px-4 flex items-center justify-between gap-3">
+                  <span class="data-text text-ink inline-flex items-center gap-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>末三碼 {{ friendPick.phone_tail }}</span>
+                  <button @click="clearFriendPick" type="button" class="hit min-h-0 h-8 text-meta font-semibold text-ink underline underline-offset-4">手動輸入</button>
                 </div>
-                <input v-else v-model.trim="bookingForm.phone" :readonly="bookingForm.mode === 'self'" type="tel" inputmode="tel" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator read-only:bg-gray-50">
-                <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-meta font-semibold text-gray-600" role="group" aria-label="報名設定">
+                <input v-else v-model.trim="bookingForm.phone" type="tel" inputmode="tel" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator">
+                </template>
+                <div :class="{ 'mt-3': bookingForm.mode === 'friend' }" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-meta font-semibold text-muted" role="group" aria-label="報名設定">
                   <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                     <input v-model="bookingForm.group" @change="toggleGroupBooking" :disabled="!bookingWaitlistMode && Number(selectedSession?.remaining_spots || 0) < 2" type="checkbox" class="w-4 h-4 accent-indicator">
                     <span>{{ bookingForm.mode === 'self' ? '團體報名' : '幫朋友團體報名' }}</span>
                   </label>
-                  <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                    <input v-model="bookingForm.isBeginner" type="checkbox" class="w-4 h-4 accent-indicator">
-                    <span>{{ bookingForm.mode === 'self' ? '我是新手' : '參加者是新手' }}</span>
-                  </label>
-                  <span v-if="!bookingWaitlistMode && Number(selectedSession?.remaining_spots || 0) < 2" class="text-caption font-normal text-gray-400">剩餘名額不足，無法團體報名</span>
+                  <span v-if="!bookingWaitlistMode && Number(selectedSession?.remaining_spots || 0) < 2" class="text-caption font-normal text-muted">剩餘名額不足，無法團體報名</span>
                 </div>
               </div>
 
               <div v-if="bookingForm.group" class="rounded-2xl border border-line bg-gray-50 p-4">
                 <div class="flex items-center justify-between gap-4">
-                  <div>
-                    <div class="font-bold">報名人數</div>
-                    <div class="text-meta text-muted mt-1">包含參加者，共 {{ bookingForm.partySize }} 位</div>
-                  </div>
+                  <div class="font-bold">報名人數</div>
                   <div class="flex items-center gap-3">
-                    <button @click="adjustPartySize(-1)" :disabled="bookingForm.partySize <= 2" type="button" class="w-10 h-10 min-h-0 rounded-xl bg-white border border-line font-bold text-title disabled:opacity-35">−</button>
+                    <button @click="adjustPartySize(-1)" :disabled="bookingForm.partySize <= 2" type="button" class="hit w-10 h-10 min-h-0 rounded-xl bg-white border border-line font-bold text-title disabled:opacity-50">−</button>
                     <div class="w-8 text-center text-title font-bold">{{ bookingForm.partySize }}</div>
-                    <button @click="adjustPartySize(1)" :disabled="bookingForm.partySize >= bookingPartyCap" type="button" class="w-10 h-10 min-h-0 rounded-xl bg-white border border-line font-bold text-title disabled:opacity-35">＋</button>
+                    <button @click="adjustPartySize(1)" :disabled="bookingForm.partySize >= bookingPartyCap" type="button" class="hit w-10 h-10 min-h-0 rounded-xl bg-white border border-line font-bold text-title disabled:opacity-50">＋</button>
                   </div>
                 </div>
-                <div class="mt-3 text-meta text-ink font-semibold">
-                  {{ bookingForm.nickname }} + 同行 {{ bookingForm.partySize - 1 }} 位
-                </div>
               </div>
+              <seat-strip :seats="bookingForm.group ? bookingForm.partySize : 1" :first-label="bookingForm.nickname || (bookingForm.mode === 'self' ? '本人' : '參加者')"
+                :beginners="bookingForm.beginnerSeats" :dupr-slots="bookingForm.duprSlots" :show-dupr="Boolean(selectedSession?.dupr_enabled)" editable dupr-editable
+                @beginner="(n, on) => toggleSlot(bookingForm, 'beginnerSeats', n, on)" @dupr="(n, on) => toggleSlot(bookingForm, 'duprSlots', n, on)"></seat-strip>
 
-              <div v-if="bookingForm.group" class="text-meta text-gray-600">
-                <div class="flex items-center justify-between gap-3"><label for="booking-companions">同行新手人數（不含參加者）</label><input id="booking-companions" v-model.number="bookingForm.companionBeginners" type="number" min="0" :max="bookingForm.partySize - 1" step="1" class="w-20 h-10 rounded-lg border border-line bg-white px-3"></div>
-              </div>
-              <div v-if="bookingForm.mode === 'friend' && bookingForm.group && !bookingWaitlistMode" class="text-meta text-gray-600">費用記在參加者帳號，含同行人數。</div>
-              <div v-if="bookingWaitlistMode" class="waitlist-line">名額已滿，候補不收費，有空位時由主辦方遞補。</div>
+              <div v-if="bookingForm.mode === 'friend' && bookingForm.group && !bookingWaitlistMode" class="text-meta text-muted">費用記在參加者帳號</div>
+              <div v-if="bookingWaitlistMode" class="waitlist-line">候補不收費</div>
               <button @click="submitBooking" :disabled="bookingLoading || bookingAvailabilityLoading" class="w-full rounded-xl bg-brand-500 text-on-accent font-bold text-lead py-3 disabled:opacity-50">{{ bookingAvailabilityLoading ? '更新名額中…' : (bookingLoading ? '送出中…' : (bookingWaitlistMode ? (bookingForm.group ? `加入候補 ${bookingForm.partySize} 位` : '加入候補') : (bookingForm.group ? `送出報名 ${bookingForm.partySize} 位` : '送出報名'))) }}</button>
             </div>
           </div>
@@ -1205,44 +1214,44 @@
 
 <!-- PROFILE SHEET -->
     <Transition name="fade">
-      <div v-if="showProfile" class="absolute inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end" @click.self="closeProfile">
+      <div v-if="showProfile" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end" @click.self="closeProfile">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float max-h-[90vh] overflow-y-auto app-scroll">
             <div class="flex items-center justify-between"><div><h2 class="text-heading font-bold">我的資料</h2></div><button @click="closeProfile" aria-label="關閉" class="w-11 h-11 min-h-0 rounded-full bg-gray-100 flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
             <div v-if="profileError" class="mt-4 rounded-xl bg-red-50 border border-red-100 text-red-700 p-3 data-text">{{ profileError }}</div>
             <div class="mt-5 flex flex-col gap-4">
               <div><label class="font-bold block mb-2">暱稱</label><input v-model.trim="profileForm.nickname" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator"></div>
-              <div class="rounded-xl border border-gray-200 bg-gray-50/80 px-4 py-3">
-                <div class="text-caption font-semibold text-gray-400">帳號與登入</div>
+              <div class="rounded-xl border border-line bg-gray-50 px-4 py-3">
+                <div class="text-caption font-semibold text-muted">帳號與登入</div>
                 <div class="profile-account-actions mt-2 flex items-center justify-between gap-3">
                   <div class="min-w-0">
-                    <div class="text-caption text-gray-400">登入手機</div>
-                    <div class="text-body font-semibold text-gray-700 mt-0.5">{{ profile?.phone }}</div>
+                    <div class="text-caption text-muted">登入手機</div>
+                    <div class="text-body font-semibold text-ink mt-0.5">{{ profile?.phone }}</div>
                   </div>
                   <div class="flex items-center gap-3 shrink-0">
-                    <button @click="toggleOwnPhoneEdit" class="min-h-0 text-caption text-gray-400 hover:text-gray-600 underline underline-offset-2">{{ ownPhoneEdit ? '收合' : '更換手機' }}</button>
-                    <button @click="toggleOwnPasswordEdit" class="min-h-0 text-caption text-gray-400 hover:text-gray-600 underline underline-offset-2">{{ ownPasswordEdit ? '收合' : '修改密碼' }}</button>
+                    <button @click="toggleOwnPhoneEdit" class="hit min-h-0 text-caption text-muted hover:text-muted underline underline-offset-2">{{ ownPhoneEdit ? '收合' : '更換手機' }}</button>
+                    <button @click="toggleOwnPasswordEdit" class="hit min-h-0 text-caption text-muted hover:text-muted underline underline-offset-2">{{ ownPasswordEdit ? '收合' : '修改密碼' }}</button>
                   </div>
                 </div>
-                <div v-if="ownPhoneEdit" class="mt-3 pt-3 border-t border-gray-200 flex flex-col gap-3">
-                  <input v-model.trim="ownPhoneForm.phone" type="tel" inputmode="tel" autocomplete="tel" class="w-full h-11 rounded-xl border border-gray-200 bg-white px-3 outline-none focus:border-gray-400" placeholder="新的登入手機">
-                  <input v-model="ownPhoneForm.currentPassword" type="password" autocomplete="current-password" class="w-full h-11 rounded-xl border border-gray-200 bg-white px-3 outline-none focus:border-gray-400" placeholder="目前密碼" @keyup.enter="changeOwnPhone">
+                <div v-if="ownPhoneEdit" class="mt-3 pt-3 border-t border-line flex flex-col gap-3">
+                  <input v-model.trim="ownPhoneForm.phone" type="tel" inputmode="tel" autocomplete="tel" class="w-full h-11 rounded-xl border border-line bg-white px-3 outline-none focus:border-indicator" placeholder="新的登入手機">
+                  <input v-model="ownPhoneForm.currentPassword" type="password" autocomplete="current-password" class="w-full h-11 rounded-xl border border-line bg-white px-3 outline-none focus:border-indicator" placeholder="目前密碼" @keyup.enter="changeOwnPhone">
                   <div v-if="ownPhoneError" class="rounded-xl bg-red-50 border border-red-100 text-red-700 p-3 text-meta">{{ ownPhoneError }}</div>
-                  <button @click="changeOwnPhone" :disabled="ownPhoneLoading" class="w-full rounded-xl bg-gray-700 text-white text-meta font-semibold py-3 disabled:opacity-50">{{ ownPhoneLoading ? '更新中…' : '確認更換手機' }}</button>
+                  <button @click="changeOwnPhone" :disabled="ownPhoneLoading" class="w-full rounded-xl bg-ink text-white text-meta font-semibold py-3 disabled:opacity-50">{{ ownPhoneLoading ? '更新中…' : '確認更換手機' }}</button>
                 </div>
-                <div v-if="ownPasswordEdit" class="mt-3 pt-3 border-t border-gray-200 flex flex-col gap-3">
-                  <input v-model="ownPasswordForm.current" type="password" autocomplete="current-password" class="w-full h-11 rounded-xl border border-gray-200 bg-white px-3 outline-none focus:border-gray-400" placeholder="目前密碼">
-                  <input v-model="ownPasswordForm.password" type="password" autocomplete="new-password" class="w-full h-11 rounded-xl border border-gray-200 bg-white px-3 outline-none focus:border-gray-400" placeholder="新密碼（至少 8 碼）">
-                  <input v-model="ownPasswordForm.confirm" type="password" autocomplete="new-password" class="w-full h-11 rounded-xl border border-gray-200 bg-white px-3 outline-none focus:border-gray-400" placeholder="再次輸入新密碼" @keyup.enter="changeOwnPassword">
+                <div v-if="ownPasswordEdit" class="mt-3 pt-3 border-t border-line flex flex-col gap-3">
+                  <input v-model="ownPasswordForm.current" type="password" autocomplete="current-password" class="w-full h-11 rounded-xl border border-line bg-white px-3 outline-none focus:border-indicator" placeholder="目前密碼">
+                  <input v-model="ownPasswordForm.password" type="password" autocomplete="new-password" class="w-full h-11 rounded-xl border border-line bg-white px-3 outline-none focus:border-indicator" placeholder="新密碼（至少 8 碼）">
+                  <input v-model="ownPasswordForm.confirm" type="password" autocomplete="new-password" class="w-full h-11 rounded-xl border border-line bg-white px-3 outline-none focus:border-indicator" placeholder="再次輸入新密碼" @keyup.enter="changeOwnPassword">
                   <div v-if="ownPasswordError" class="rounded-xl bg-red-50 border border-red-100 text-red-700 p-3 text-meta">{{ ownPasswordError }}</div>
-                  <button @click="changeOwnPassword" :disabled="ownPasswordLoading" class="w-full rounded-xl bg-gray-700 text-white text-meta font-semibold py-3 disabled:opacity-50">{{ ownPasswordLoading ? '更新中…' : '更新密碼' }}</button>
+                  <button @click="changeOwnPassword" :disabled="ownPasswordLoading" class="w-full rounded-xl bg-ink text-white text-meta font-semibold py-3 disabled:opacity-50">{{ ownPasswordLoading ? '更新中…' : '更新密碼' }}</button>
                 </div>
               </div>
               <div>
                 <label class="font-bold block mb-2">DUPR 分數</label>
-                <input v-model="profileForm.duprRating" type="number" inputmode="decimal" step="0.001" min="2" max="8" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator" placeholder="如果您有DUPR分數請填入此欄位">
+                <input v-model="profileForm.duprRating" type="number" inputmode="decimal" step="0.001" min="2" max="8" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator" placeholder="例：4.125，可留空">
               </div>
-<div  class="rounded-2xl border border-line bg-gray-50/70 p-4"><label class="flex items-center gap-3 cursor-pointer"><input type="checkbox" v-model="profileForm.remittanceEnabled" :disabled="profileLoading || !profileRemittanceReady" class="w-5 h-5 accent-indicator"><span class="font-bold text-body">設定我的匯款後五碼</span></label><div v-if="profileForm.remittanceEnabled" class="mt-4"><label for="profileForm-last-five" class="block text-meta font-semibold mb-2">匯款帳號後五碼</label><input id="profileForm-last-five" v-model="profileForm.remittanceLastFive" :disabled="profileLoading || !profileRemittanceReady" @input="profileForm.remittanceLastFive = $event.target.value.replace(/[^0-9]/g, '').slice(0, 5)" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="例如：00123" class="w-full h-14 rounded-xl border border-line bg-white px-4 tracking-widest outline-none focus:border-indicator focus:ring-4 focus:ring-brand-50"><p class="text-meta text-muted mt-2 mb-0 leading-5">填寫您常用匯款帳號的後五碼，方便主辦方核對款項。</p></div></div>
+<div  class="rounded-2xl border border-line bg-gray-50 p-4"><label class="flex items-center gap-3 cursor-pointer"><input type="checkbox" v-model="profileForm.remittanceEnabled" :disabled="profileLoading || !profileRemittanceReady" class="w-5 h-5 accent-indicator"><span class="font-bold text-body">設定我的匯款後五碼</span></label><div v-if="profileForm.remittanceEnabled" class="mt-4"><label for="profileForm-last-five" class="block text-meta font-semibold mb-2">匯款帳號後五碼</label><input id="profileForm-last-five" v-model="profileForm.remittanceLastFive" :disabled="profileLoading || !profileRemittanceReady" @input="profileForm.remittanceLastFive = $event.target.value.replace(/[^0-9]/g, '').slice(0, 5)" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="例如：00123" class="w-full h-14 rounded-xl border border-line bg-white px-4 tracking-widest outline-none focus:border-indicator focus:ring-4 focus:ring-brand-50"><p class="text-meta text-muted mt-2 mb-0 leading-5">方便主辦方核對款項</p></div></div>
               <button @click="saveProfile" :disabled="profileLoading || !profileRemittanceReady" class="w-full rounded-xl bg-brand-500 text-on-accent font-bold py-3 disabled:opacity-50">{{ profileLoading ? '儲存中…' : '儲存資料' }}</button>
               <button @click="logout" class="w-full rounded-xl border border-red-200 text-red-600 bg-white font-bold py-3">登出</button>
             </div>
@@ -1253,10 +1262,10 @@
 
     <!-- SUBSTITUTE SHEET -->
     <Transition name="fade">
-      <div v-if="showSubstitute" class="absolute inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end" @click.self="showSubstitute = false">
+      <div v-if="showSubstitute" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showSubstitute = false">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float">
-            <div class="flex justify-between items-center"><h2 class="text-heading font-bold">{{ substituteContext === 'admin' ? '管理員更換參加者' : '更換參加者' }}</h2><button @click="showSubstitute = false" aria-label="關閉" class="w-11 h-11 min-h-0 rounded-full bg-gray-100 flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+            <div class="flex justify-between items-center"><h2 class="text-heading font-bold">更換參加者</h2><button @click="showSubstitute = false" aria-label="關閉" class="w-11 h-11 min-h-0 rounded-full bg-gray-100 flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
             <div class="flex flex-col gap-4">
               <div v-if="substituteContext === 'admin' && adminWaitlist.length" class="waitlist-line flex flex-wrap items-center gap-2">
                 <span>從候補帶入</span>
@@ -1265,7 +1274,7 @@
               <div><label class="font-bold block mb-2">新參加者暱稱</label><input v-model.trim="substituteForm.nickname" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator"></div>
               <div><label class="font-bold block mb-2">新參加者手機</label><input v-model.trim="substituteForm.phone" type="tel" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator"></div>
               <div><label class="font-bold block mb-2">備註</label><input v-model.trim="substituteForm.note" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator" placeholder="選填"></div>
-              <div class="text-meta text-gray-600"><label class="inline-flex items-center gap-2 cursor-pointer select-none"><input v-model="substituteForm.isBeginner" type="checkbox" class="w-4 h-4 accent-indicator"><span>新手</span></label><div v-if="substituteForm.partySize > 1" class="mt-3 flex items-center justify-between gap-3"><label for="substituteForm-companions">同行新手人數（不含本人）</label><input id="substituteForm-companions" v-model.number="substituteForm.companionBeginners" type="number" min="0" :max="substituteForm.partySize - 1" step="1" class="w-20 h-10 rounded-lg border border-line px-3"></div></div><button @click="submitSubstitute" :disabled="substituteLoading" class="w-full rounded-xl bg-brand-500 text-on-accent font-bold py-3 disabled:opacity-50">{{ substituteLoading ? '處理中…' : '確認更換' }}</button>
+              <div class="text-meta text-muted"><label class="inline-flex items-center gap-2 cursor-pointer select-none"><input v-model="substituteForm.isBeginner" type="checkbox" class="w-4 h-4 accent-indicator"><span>新手</span></label><div v-if="substituteForm.partySize > 1" class="mt-3 flex items-center justify-between gap-3"><label for="substituteForm-companions">同行新手人數</label><input id="substituteForm-companions" v-model.number="substituteForm.companionBeginners" type="number" min="0" :max="substituteForm.partySize - 1" step="1" class="w-20 h-10 rounded-lg border border-line px-3"></div></div><button @click="submitSubstitute" :disabled="substituteLoading" class="w-full rounded-xl bg-brand-500 text-on-accent font-bold py-3 disabled:opacity-50">{{ substituteLoading ? '處理中…' : '確認更換' }}</button>
             </div>
           </div>
         </Transition>
@@ -1274,7 +1283,7 @@
 
     <!-- ADMIN PLAYER / PACKAGE SHEET -->
     <Transition name="fade">
-      <div v-if="showAdminPlayer" class="absolute inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end" @click.self="showAdminPlayer = false">
+      <div v-if="showAdminPlayer" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showAdminPlayer = false">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float max-h-[92vh] overflow-y-auto app-scroll">
             <div class="flex justify-between items-start gap-4">
@@ -1285,7 +1294,7 @@
                 </div>
                 <div class="mt-1 flex items-center gap-2">
                   <div class="text-body text-muted">{{ adminPlayerTarget?.phone }}</div>
-                  <button @click="openAdminAccountSettings" aria-label="帳號設定" title="帳號設定" class="min-h-0 w-8 h-8 rounded-lg bg-gray-100 text-ink inline-flex items-center justify-center transition">
+                  <button @click="openAdminAccountSettings" aria-label="帳號設定" title="帳號設定" class="hit min-h-0 w-8 h-8 rounded-lg bg-gray-100 text-ink inline-flex items-center justify-center transition">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
                   </button>
                 </div>
@@ -1293,8 +1302,16 @@
               <button @click="showAdminPlayer = false" aria-label="關閉" class="w-11 h-11 min-h-0 rounded-full bg-gray-100 flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
             </div>
 
+            <form @submit.prevent="saveAdminRating" class="mt-5">
+              <label for="admin-dupr-rating" class="font-bold">DUPR 分數</label>
+              <div class="mt-2 flex gap-2">
+                <input id="admin-dupr-rating" v-model.trim="adminRating" :disabled="savingRating" type="text" inputmode="decimal" placeholder="例：4.125，可留空" class="min-w-0 flex-1 h-12 rounded-xl border border-line px-4">
+                <button :disabled="savingRating" class="rounded-xl border border-line bg-white text-ink px-4 font-bold disabled:opacity-50">{{ savingRating ? '儲存中…' : '儲存分數' }}</button>
+              </div>
+            </form>
+
             <div class="mt-5 rounded-2xl bg-ink text-white p-5">
-              <div class="text-meta text-gray-300">目前套票餘額</div>
+              <div class="text-meta text-gray-300">套票餘額</div>
               <div class="text-display font-bold mt-1">{{ adminPlayerTarget?.package_balance ?? 0 }} <span class="text-body font-medium">次</span></div>
             </div>
 
@@ -1315,7 +1332,7 @@
 
             <div class="mt-4 rounded-2xl border border-line p-4">
               <div class="font-bold text-lead">人工調整</div>
-              <div class="text-meta text-muted mt-1">修正請新增一筆調整。</div>
+              
               <div class="grid grid-cols-2 gap-3 mt-3">
                 <div><label class="text-meta font-bold block mb-2">金額增減</label><input v-model.number="adminAdjustmentForm.amount" type="number" class="w-full h-12 rounded-xl border border-line px-3" placeholder="0"></div>
                 <div><label class="text-meta font-bold block mb-2">套票增減</label><input v-model.number="adminAdjustmentForm.packageDelta" type="number" class="w-full h-12 rounded-xl border border-line px-3" placeholder="0"></div>
@@ -1327,7 +1344,7 @@
             <div class="mt-5">
               <div class="flex items-center justify-between gap-3">
                 <div class="font-bold text-lead">最近財務</div>
-                <div class="text-meta text-muted">目前顯示 {{ adminPlayerHistory.length }} 筆</div>
+                <div class="text-meta text-muted">{{ adminPlayerHistory.length }} 筆</div>
               </div>
               <div v-if="adminPlayerHistoryLoading" class="py-8 flex justify-center"><div class="w-7 h-7 rounded-full border-[3px] border-brand-100 border-t-indicator animate-spin"></div></div>
               <div v-else>
@@ -1344,7 +1361,7 @@
                       </div>
                     </div>
                   </div>
-                  <div v-if="adminPlayerHistory.length === 0" class="p-7 text-center text-muted">目前沒有財務紀錄</div>
+                  <div v-if="adminPlayerHistory.length === 0" class="p-7 text-center text-muted">沒有財務紀錄</div>
                 </div>
                 <button v-if="adminPlayerHistoryHasMore" @click="loadMoreAdminPlayerHistory" class="mt-3 w-full rounded-xl border border-line bg-white text-ink font-bold py-3">載入更多財務紀錄</button>
               </div>
@@ -1356,7 +1373,7 @@
 
     <!-- CREATE GUEST PLAYER SHEET -->
     <Transition name="fade">
-      <div v-if="showCreateGuestPlayer" class="absolute inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-end" @click.self="showCreateGuestPlayer = false">
+      <div v-if="showCreateGuestPlayer" class="absolute inset-0 z-[60] bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showCreateGuestPlayer = false">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float">
             <div class="flex justify-between items-center">
@@ -1390,7 +1407,7 @@
 
     <!-- ADMIN ACCOUNT SETTINGS SHEET -->
     <Transition name="fade">
-      <div v-if="showAccountSettings" class="absolute inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-end" @click.self="showAccountSettings = false">
+      <div v-if="showAccountSettings" class="absolute inset-0 z-[60] bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showAccountSettings = false">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float max-h-[92vh] overflow-y-auto app-scroll">
             <div class="flex justify-between items-start gap-4">
@@ -1426,7 +1443,7 @@
               <button @click="toggleAdminPlayerStatus" :disabled="accountManageLoading" class="mt-3 w-full rounded-xl font-bold py-3 disabled:opacity-50" :class="adminPlayerTarget?.account_status === 'disabled' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-600 border border-red-200'">{{ adminPlayerTarget?.account_status === 'disabled' ? '重新啟用帳號' : '停用帳號' }}</button>
             </div>
 
-            <button v-if="adminPlayerTarget?.is_registered" @click="openAdminPasswordResetFromSettings" class="mt-4 w-full rounded-xl border border-line bg-white text-gray-700 font-bold py-3 flex items-center justify-center gap-2">
+            <button v-if="adminPlayerTarget?.is_registered" @click="openAdminPasswordResetFromSettings" class="mt-4 w-full rounded-xl border border-line bg-white text-ink font-bold py-3 flex items-center justify-center gap-2">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
               重設登入密碼
             </button>
@@ -1447,7 +1464,7 @@
 
     <!-- ADMIN PASSWORD RESET SHEET -->
     <Transition name="fade">
-      <div v-if="showPasswordReset" class="absolute inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-end" @click.self="showPasswordReset = false">
+      <div v-if="showPasswordReset" class="absolute inset-0 z-[60] bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showPasswordReset = false">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float">
             <div class="flex justify-between items-start gap-4">
@@ -1465,7 +1482,7 @@
                 <label class="font-bold block mb-2">新密碼</label>
                 <div class="relative">
                   <input v-model="passwordResetForm.password" :type="showResetPassword ? 'text' : 'password'" autocomplete="new-password" placeholder="至少 8 碼" class="w-full h-[52px] rounded-xl border border-line pl-4 pr-12 outline-none focus:border-indicator">
-                  <button type="button" @click="showResetPassword = !showResetPassword" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 min-h-0 rounded-xl text-gray-400 flex items-center justify-center">
+                  <button type="button" @click="showResetPassword = !showResetPassword" class="hit absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 min-h-0 rounded-xl text-muted flex items-center justify-center">
                     <svg v-if="!showResetPassword" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                     <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6.5 0 10 8 10 8a18.6 18.6 0 0 1-2.1 3.2"/><path d="M6.6 6.6C3.8 8.5 2 12 2 12s3.5 8 10 8a9.8 9.8 0 0 0 4.1-.9"/></svg>
                   </button>
@@ -1475,7 +1492,7 @@
                 <label class="font-bold block mb-2">再次輸入新密碼</label>
                 <div class="relative">
                   <input v-model="passwordResetForm.confirm" :type="showResetPasswordConfirm ? 'text' : 'password'" autocomplete="new-password" placeholder="再次輸入" @keyup.enter="submitAdminPasswordReset" class="w-full h-[52px] rounded-xl border border-line pl-4 pr-12 outline-none focus:border-indicator">
-                  <button type="button" @click="showResetPasswordConfirm = !showResetPasswordConfirm" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 min-h-0 rounded-xl text-gray-400 flex items-center justify-center">
+                  <button type="button" @click="showResetPasswordConfirm = !showResetPasswordConfirm" class="hit absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 min-h-0 rounded-xl text-muted flex items-center justify-center">
                     <svg v-if="!showResetPasswordConfirm" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                     <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6.5 0 10 8 10 8a18.6 18.6 0 0 1-2.1 3.2"/><path d="M6.6 6.6C3.8 8.5 2 12 2 12s3.5 8 10 8a9.8 9.8 0 0 0 4.1-.9"/></svg>
                   </button>
@@ -1491,7 +1508,7 @@
 
     <!-- PACKAGE PLAN SHEET -->
     <Transition name="fade">
-      <div v-if="showPackagePlans" class="absolute inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end" @click.self="showPackagePlans = false">
+      <div v-if="showPackagePlans" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showPackagePlans = false">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float max-h-[92vh] overflow-y-auto app-scroll">
             <div class="flex justify-between items-center">
@@ -1527,7 +1544,7 @@
                 </div>
                 <button @click="editPackagePlan(plan)" class="mt-3 w-full rounded-xl border border-line font-bold py-3">編輯</button>
               </article>
-              <div v-if="packagePlans.length === 0" class="desktop-grid-full p-8 text-center text-muted">目前沒有套票方案</div>
+              <div v-if="packagePlans.length === 0" class="desktop-grid-full p-8 text-center text-muted">沒有套票方案</div>
             </div>
           </div>
         </Transition>
@@ -1536,7 +1553,7 @@
 
     <!-- FINANCE EDIT SHEET -->
     <Transition name="fade">
-      <div v-if="showFinanceEdit" class="absolute inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end" @click.self="closeFinanceEdit">
+      <div v-if="showFinanceEdit" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end" @click.self="closeFinanceEdit">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float">
             <div class="flex justify-between items-center"><h2 class="text-heading font-bold">調整待確認紀錄</h2><button @click="closeFinanceEdit" aria-label="關閉" class="w-11 h-11 min-h-0 rounded-full bg-gray-100 flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
@@ -1546,7 +1563,7 @@
                 <div><label for="finance-cash-amount" class="font-bold block mb-2">現金／轉帳金額</label><input id="finance-cash-amount" v-model.number="financeEditForm.amount" @input="refreshFinancePreview" :disabled="adminActionLoading" type="number" min="0" step="1" inputmode="numeric" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator"></div>
                 <div><label for="finance-package-units" class="font-bold block mb-2">套票扣除次數</label><input id="finance-package-units" v-model.number="financeEditForm.packageUnits" @input="refreshFinancePreview" :disabled="adminActionLoading" type="number" min="0" step="1" inputmode="numeric" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator"></div>
               </div>
-              <div class="text-meta text-muted">未使用的項目填 0。</div>
+              
               <div class="rounded-xl border border-line bg-gray-50 p-4 text-meta" aria-live="polite">
                 <div v-if="financePreviewLoading" class="text-muted">計算預估收入中…</div>
                 <div v-else-if="financePreviewError" class="text-muted">{{ financePreviewError }}</div>
@@ -1567,7 +1584,7 @@
 
     <!-- CREATE SESSION SHEET -->
     <Transition name="fade">
-      <div v-if="showCreateSession" class="absolute inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end" @click.self="showCreateSession = false">
+      <div v-if="showCreateSession" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showCreateSession = false">
         <Transition name="sheet" appear>
           <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float max-h-[92vh] overflow-y-auto app-scroll">
             <div class="flex justify-between items-center"><div><h2 class="text-heading font-bold">{{ sessionForm.id ? '編輯場次' : '建立新場次' }}</h2></div><button @click="showCreateSession = false" aria-label="關閉" class="w-11 h-11 min-h-0 rounded-full bg-gray-100 flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
@@ -1605,13 +1622,13 @@
                       選擇照片
                       <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="handleSessionPhotoChange">
                     </label>
-                    <button v-if="sessionForm.photoPath || sessionPhotoFile" type="button" @click="clearSessionPhoto" class="h-11 min-h-0 px-4 rounded-xl border border-line bg-white text-gray-600 font-bold text-meta">移除</button>
+                    <button v-if="sessionForm.photoPath || sessionPhotoFile" type="button" @click="clearSessionPhoto" class="h-11 min-h-0 px-4 rounded-xl border border-line bg-white text-muted font-bold text-meta">移除</button>
                   </div>
                 </div>
               </div>
-              <div class="session-form-pair"><div><label class="font-bold block mb-2">類型</label><input v-model.trim="sessionForm.category" class="w-full h-12 rounded-xl border border-line px-4" placeholder="一般場&新手場"></div><div><label class="font-bold block mb-2">人數上限</label><input v-model.number="sessionForm.capacity" type="number" min="1" class="w-full h-12 rounded-xl border border-line px-4"></div></div>
-              <div><label for="session-beginner-capacity" class="font-bold block mb-2">新手名額上限</label><input id="session-beginner-capacity" v-model.number="sessionForm.beginnerCapacity" type="number" min="0" step="1" class="w-full h-12 rounded-xl border border-line px-4"><p class="text-meta text-muted mt-2">新手名額包含在總人數內，填 0 表示不開放新手報名。</p></div>
-<div class="session-form-pair"><div><label class="font-bold block mb-2">單次費用</label><input v-model.number="sessionForm.price" :disabled="sessionForm.lockPricing" type="number" min="0" class="w-full h-12 rounded-xl border border-line px-4 disabled:bg-gray-100 disabled:text-gray-500"></div><div><label class="font-bold block mb-2">套票扣次</label><input v-model.number="sessionForm.units" :disabled="sessionForm.lockPricing" type="number" min="0" class="w-full h-12 rounded-xl border border-line px-4 disabled:bg-gray-100 disabled:text-gray-500"></div></div>
+              <div class="session-form-pair"><div><label class="font-bold block mb-2">類型</label><input v-model.trim="sessionForm.category" class="w-full h-12 rounded-xl border border-line px-4" placeholder="一般場&新手場"><label class="mt-2 flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 h-12 cursor-pointer"><span class="font-semibold">DUPR 場次</span><input v-model="sessionForm.duprEnabled" type="checkbox" class="w-5 h-5 accent-indicator"></label></div><div><label class="font-bold block mb-2">人數上限</label><input v-model.number="sessionForm.capacity" type="number" min="1" class="w-full h-12 rounded-xl border border-line px-4"></div></div>
+              <div><label for="session-beginner-capacity" class="font-bold block mb-2">新手名額上限</label><input id="session-beginner-capacity" v-model.number="sessionForm.beginnerCapacity" type="number" min="0" step="1" class="w-full h-12 rounded-xl border border-line px-4"><p class="text-meta text-muted mt-2">含在人數上限內，0 表示不開放</p></div>
+<div class="session-form-pair"><div><label class="font-bold block mb-2">單次費用</label><input v-model.number="sessionForm.price" :disabled="sessionForm.lockPricing" type="number" min="0" class="w-full h-12 rounded-xl border border-line px-4 disabled:bg-gray-100 disabled:text-muted"></div><div><label class="font-bold block mb-2">套票扣次</label><input v-model.number="sessionForm.units" :disabled="sessionForm.lockPricing" type="number" min="0" class="w-full h-12 rounded-xl border border-line px-4 disabled:bg-gray-100 disabled:text-muted"></div></div>
               <div v-if="sessionForm.lockPricing" class="text-meta text-muted -mt-2">已有報名紀錄，價格與套票扣次不可直接修改。</div>
               <div>
                 <label class="font-bold block mb-2">報名截止</label>
@@ -1633,7 +1650,7 @@
 
     <!-- TOAST -->
     <Transition name="sheet">
-      <div v-if="toast" role="status" aria-live="polite" class="toast-slot absolute left-4 right-4 z-[80] flex justify-center pointer-events-none">
+      <div v-if="toast" role="status" aria-live="polite" :class="{ 'above-cta': subView === 'session' && !openSheetCount, 'above-cta-tall': subView === 'session' && !openSheetCount && canWaitlistSelectedSession }" class="toast-slot absolute left-4 right-4 z-[80] flex justify-center pointer-events-none">
         <div class="max-w-sm bg-ink text-white rounded-2xl px-4 py-3 shadow-float">
           <span class="font-semibold">{{ toast }}</span>
         </div>
@@ -1643,7 +1660,7 @@
 </div>
 
 <script>
-  const { createApp, ref, computed, onMounted, watch } = Vue;
+  const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
 
   const SUPABASE_URL = 'https://bpaxiozotebbkycwjsup.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_XYOLSLzLlIjiRcKZOSJnZQ_3nHIeHTg';
@@ -1681,6 +1698,28 @@
     props: { s: { type: Object, required: true } },
     setup() { return { icons: STATUS_ICONS }; },
     template: `<span class="status-pill" :data-tone="s.tone"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="icons[s.icon]"></svg><span>{{ s.label }}</span></span>`
+  };
+
+  // Seat strip: party members as tiles. Beginner/DUPR are toggles when editable, quiet labels when not.
+  const SeatStrip = {
+    props: {
+      seats: { type: Number, default: 1 },
+      firstLabel: { type: String, default: '本人' },
+      beginners: { type: Array, default: () => [] },
+      duprSlots: { type: Array, default: () => [] },
+      showBeginner: { type: Boolean, default: true },
+      showDupr: { type: Boolean, default: false },
+      editable: { type: Boolean, default: false },
+      duprEditable: { type: Boolean, default: false },
+      busy: { type: Boolean, default: false }
+    },
+    emits: ['beginner', 'dupr'],
+    template: `<div class="seat-strip" role="group" aria-label="參加者">
+      <div v-for="n in Math.max(1, seats)" :key="n" class="seat">
+        <div class="seat-name">{{ n === 1 ? (firstLabel || '本人') : '同行 ' + (n - 1) }}</div>
+        <div class="seat-states"><template v-if="showBeginner"><button v-if="editable" type="button" class="seat-toggle" :data-on="beginners.includes(n)" :aria-pressed="beginners.includes(n)" :disabled="busy" @click="$emit('beginner', n, !beginners.includes(n))">新手</button><span v-else-if="beginners.includes(n)" class="seat-toggle" data-on="true">新手</span></template><template v-if="showDupr"><button v-if="duprEditable" type="button" class="seat-toggle" :data-on="duprSlots.includes(n)" :aria-pressed="duprSlots.includes(n)" :disabled="busy" @click="$emit('dupr', n, !duprSlots.includes(n))">DUPR</button><span v-else-if="duprSlots.includes(n)" class="seat-toggle" data-on="true">DUPR</span></template></div>
+      </div>
+    </div>`
   };
 
   createApp({
@@ -1746,7 +1785,7 @@
       const bookingLoading = ref(false);
       const bookingAvailabilityLoading = ref(false);
       const bookingError = ref('');
-      const bookingForm = ref({ mode: 'self', nickname: '', phone: '', group: false, partySize: 2, isBeginner: false, companionBeginners: 0 });
+      const bookingForm = ref({ mode: 'self', nickname: '', phone: '', group: false, partySize: 2, isBeginner: false, companionBeginners: 0, beginnerSeats: [], duprSlots: [] });
 
       const recordsMode = ref('bookings');
       const recordsLoading = ref(false);
@@ -1847,8 +1886,17 @@
       });
 
       const filteredPublicSessions = computed(() => {
-        return [...publicSessions.value].sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime());
+        const now = Date.now();
+        const upcoming = session => !['settled', 'cancelled'].includes(session.status) && new Date(session.end_at || session.start_at).getTime() >= now;
+        const time = session => new Date(session.start_at).getTime();
+        return [...publicSessions.value].sort((a, b) => {
+          const ua = upcoming(a), ub = upcoming(b);
+          if (ua !== ub) return ua ? -1 : 1;
+          return ua ? time(a) - time(b) : time(b) - time(a);
+        });
       });
+
+      const headerSession = computed(() => subView.value === 'session' ? selectedSession.value : subView.value === 'adminSession' ? adminSelectedSession.value : null);
 
       const expandedPublicRoster = computed(() => {
         const rows = [];
@@ -1906,7 +1954,9 @@
         const { data, error } = await sb.rpc('get_admin_session_waitlist_test', { p_session_id: sessionId });
         if (!error && adminSelectedSession.value?.session_id === sessionId) adminWaitlist.value = data || [];
       }
-      async function leaveWaitlist(sessionId, playerId, fromAdmin = false) {
+      async function leaveWaitlist(sessionId, playerId, fromAdmin = false, nickname = '') {
+        const verb = fromAdmin ? '移除' : '取消';
+        if (!confirm(nickname ? `${verb} ${nickname} 的候補？` : `${verb}候補？`)) return;
         const { error } = await sb.rpc('leave_waitlist_test', { p_session_id: sessionId, p_player_id: playerId });
         if (error) { showToast(friendlyError(error)); return; }
         if (fromAdmin) await loadAdminWaitlist(sessionId);
@@ -1923,7 +1973,7 @@
         if (promotingWaitlist.value || !adminSelectedSession.value) return;
         promotingWaitlist.value = true;
         try {
-          const { error } = await sb.rpc('admin_promote_waitlist_test', { p_session_id: adminSelectedSession.value.session_id, p_player_id: w.player_id });
+          const { error } = await sb.rpc('promote_with_dupr_test', { p_session_id: adminSelectedSession.value.session_id, p_player_id: w.player_id });
           if (error) throw error;
           await Promise.all([refreshAdminDetail(), loadPublicSessions()]);
           showToast(w.party_size > 1 ? `已將 ${w.nickname} 等 ${w.party_size} 位加入報名，付款待確認` : `已將 ${w.nickname} 加入報名，付款待確認`);
@@ -1970,6 +2020,13 @@
         return true;
       });
 
+      function closedReason(session) {
+        if (session.status === 'settled') return '場次已結算';
+        if (session.status === 'cancelled') return '場次已取消';
+        if (session.status === 'open' && session.registration_deadline && new Date(session.registration_deadline).getTime() < Date.now()) return '報名已截止';
+        return '此場次已停止報名';
+      }
+
       function friendlyError(error) {
         const msg = typeof error === 'string' ? error : (error?.message || String(error || '操作失敗'));
         const rules = [
@@ -2001,6 +2058,7 @@
           [/Edge Function.*non-2xx/i, '操作失敗，請稍後再試']
         ];
         for (const [pattern, text] of rules) if (pattern.test(msg)) return text;
+        if (/[\u3400-\u9fff]/.test(msg)) return msg;
         return /[A-Za-z]{4,}/.test(msg) ? '操作失敗，請確認資料後再試一次' : msg;
       }
 
@@ -2156,7 +2214,7 @@
         sessionsLoading.value = true;
         if (reset) publicSessionsOffset.value = 0;
         try {
-          const { data, error } = await sb.rpc('list_public_sessions_with_beginners', { p_limit: 30, p_offset: publicSessionsOffset.value, p_status: null });
+          const { data, error } = await sb.rpc('list_public_dupr_sessions_test', { p_limit: 30, p_offset: publicSessionsOffset.value, p_status: null });
           if (error) throw error;
           if (reset) publicSessions.value = data || [];
           else publicSessions.value.push(...(data || []));
@@ -2206,7 +2264,7 @@
         }
 
         const [bookingsRes, financeRes, balanceRes] = await Promise.all([
-          sb.rpc('get_my_bookings_with_beginners', { p_limit: 30, p_offset: myBookingsOffset.value }),
+          sb.rpc('my_dupr_bookings_test', { p_limit: 30, p_offset: myBookingsOffset.value }),
           sb.rpc('get_my_financial_history', { p_limit: 30, p_offset: myFinanceOffset.value }),
           sb.rpc('get_my_package_balance')
         ]);
@@ -2225,7 +2283,7 @@
 
       async function loadMoreBookings() {
         myBookingsOffset.value += 30;
-        const { data, error } = await sb.rpc('get_my_bookings_with_beginners', { p_limit: 30, p_offset: myBookingsOffset.value });
+        const { data, error } = await sb.rpc('my_dupr_bookings_test', { p_limit: 30, p_offset: myBookingsOffset.value });
         if (error) { showToast(friendlyError(error)); return; }
         myBookings.value.push(...(data || []));
         myBookingsHasMore.value = (data || []).length === 30;
@@ -2242,7 +2300,7 @@
       async function loadAdminSessions(reset = true) {
         if (profile.value?.role !== 'admin') return;
         if (reset) adminSessionsOffset.value = 0;
-        const { data, error } = await sb.rpc('list_admin_sessions_with_beginners', { p_limit: 30, p_offset: adminSessionsOffset.value, p_status: null });
+        const { data, error } = await sb.rpc('list_admin_dupr_sessions_test', { p_limit: 30, p_offset: adminSessionsOffset.value, p_status: null });
         if (error) { showToast(`管理場次載入失敗：${friendlyError(error)}`); return; }
         if (reset) adminSessions.value = data || [];
         else adminSessions.value.push(...(data || []));
@@ -2351,7 +2409,48 @@
         await loadAdminPlayerHistory(adminPlayerTarget.value.player_id, false);
       }
 
+      function parseDuprRating(value) {
+        let duprRating = null;
+        const rawDupr = String(value ?? '').trim();
+        if (rawDupr !== '') {
+          duprRating = Number(rawDupr);
+          if (!Number.isFinite(duprRating) || duprRating < 2 || duprRating > 8) {
+            throw new Error('DUPR 分數需介於 2.000 到 8.000');
+          }
+          if (!/^\d+(?:\.\d{1,3})?$/.test(rawDupr)) {
+            throw new Error('DUPR 分數最多輸入到小數點後三位');
+          }
+          duprRating = Math.round(duprRating * 1000) / 1000;
+        }
+        return duprRating;
+      }
+
+      const adminRating = ref('');
+      const savingRating = ref(false);
+      async function saveAdminRating() {
+        const target = adminPlayerTarget.value;
+        if (!target || savingRating.value) return;
+        savingRating.value = true;
+        try {
+          const rating = parseDuprRating(adminRating.value);
+          const { error } = await sb.rpc('admin_edit_dupr_rating_test', {
+            p_player_id: target.player_id, p_expected: target.dupr_rating ?? null, p_rating: rating
+          });
+          if (error) throw error;
+          if (adminPlayerTarget.value?.player_id === target.player_id) adminPlayerTarget.value.dupr_rating = rating;
+          const listed = adminPlayers.value.find(row => row.player_id === target.player_id);
+          if (listed) listed.dupr_rating = rating;
+          if (profile.value?.id === target.player_id) profile.value.dupr_rating = rating;
+          showToast(rating === null ? '已清除 DUPR 分數' : 'DUPR 分數已儲存');
+        } catch (e) {
+          showToast(friendlyError(e));
+        } finally {
+          savingRating.value = false;
+        }
+      }
+
       async function openAdminPlayer(row) {
+        adminRating.value = row.dupr_rating ?? '';
         adminPlayerTarget.value = { ...row };
         adminAdjustmentForm.value = { amount: 0, packageDelta: 0, note: '' };
         await loadPackagePlans();
@@ -2840,13 +2939,13 @@
       function readableAuthError(error) {
         const msg = error?.message || String(error || '發生錯誤');
         if (error?.code === 'EMAIL_PROVIDER_DISABLED' || /email.*(login|provider).*disabled|email logins are disabled/i.test(msg)) {
-          return 'Supabase 的 Email 登入尚未啟用。請到 Authentication → Providers → Email，確認 Enable email provider 已開啟。';
+          return '登入服務暫時無法使用，請聯絡主辦方。';
         }
         if (/invalid login credentials/i.test(msg)) return '手機或密碼不正確，請確認使用建立帳號時設定的密碼。';
-        if (/email not confirmed/i.test(msg)) return '這個帳號尚未完成確認，請檢查 Supabase 的 Email confirmations 設定。';
+        if (/email not confirmed/i.test(msg)) return '這個帳號尚未完成確認，請聯絡主辦方。';
         if (/already registered|already been registered|user already registered/i.test(msg)) return '這支手機已經建立過帳號，請直接登入';
-        if (/failed to fetch|networkerror|network request failed/i.test(msg)) return '無法連線到登入服務。建議使用 Live Server 開啟此 HTML 後再試一次。';
-        if (/invalid api key|api key/i.test(msg)) return 'Supabase 前端連線金鑰無效，請重新整理後再試一次。';
+        if (/failed to fetch|networkerror|network request failed/i.test(msg)) return '無法連線，請確認網路後再試一次。';
+        if (/invalid api key|api key/i.test(msg)) return '連線發生問題，請重新整理後再試一次。';
         return msg;
       }
 
@@ -2871,6 +2970,9 @@
         if (!data) throw new Error('此場次已停止報名，請重新選擇場次');
         return data;
       }
+      const DUPR_SUFFIX = /\s*【DUPR】\s*$/;
+      const categoryText = category => String(category || '').replace(DUPR_SUFFIX, '').trim();
+      const isDuprSession = session => Boolean(session?.dupr_enabled) || DUPR_SUFFIX.test(String(session?.category || ''));
       function applySessionAvailability(data) {
         const listed = publicSessions.value.find(session => session.id === data.id);
         if (listed) Object.assign(listed, data);
@@ -2900,10 +3002,12 @@
 
       function setBookingMode(mode) {
         bookingForm.value.mode = mode;
+        bookingForm.value.duprSlots = [];
         friendPick.value = null;
         friendResults.value = [];
         bookingForm.value.isBeginner = false;
         bookingForm.value.companionBeginners = 0;
+        bookingForm.value.beginnerSeats = [];
         bookingForm.value.group = false;
         bookingForm.value.partySize = 2;
         if (mode === 'self') {
@@ -2916,6 +3020,8 @@
       }
 
       function toggleGroupBooking() {
+        bookingForm.value.duprSlots = bookingForm.value.duprSlots.filter(n => n === 1);
+        bookingForm.value.beginnerSeats = (bookingForm.value.beginnerSeats || []).filter(n => n === 1);
         bookingForm.value.companionBeginners = 0;
         if (!bookingForm.value.group) {
           bookingForm.value.partySize = 2;
@@ -2934,7 +3040,8 @@
       function adjustPartySize(delta) {
         const next = Number(bookingForm.value.partySize || 2) + Number(delta || 0);
         bookingForm.value.partySize = Math.min(bookingPartyCap.value, Math.max(2, next));
-        bookingForm.value.companionBeginners = Math.min(Number(bookingForm.value.companionBeginners || 0), bookingForm.value.partySize - 1);
+        bookingForm.value.duprSlots = bookingForm.value.duprSlots.filter(n => n <= bookingForm.value.partySize);
+        bookingForm.value.beginnerSeats = (bookingForm.value.beginnerSeats || []).filter(n => n <= bookingForm.value.partySize);
       }
 
       async function submitBooking() {
@@ -2951,8 +3058,9 @@
           const phone = pickedFriend ? null : normalizePhone(bookingForm.value.phone);
           const group = Boolean(bookingForm.value.group);
           const partySize = group ? Math.max(2, Number(bookingForm.value.partySize || 2)) : 1;
-          const companionBeginners = group ? Number(bookingForm.value.companionBeginners) : 0;
-          const isBeginner = Boolean(bookingForm.value.isBeginner);
+          const seatsMarked = bookingForm.value.beginnerSeats || [];
+          const companionBeginners = group ? seatsMarked.filter(n => n > 1 && n <= partySize).length : 0;
+          const isBeginner = seatsMarked.includes(1);
           const selfBooking = bookingForm.value.mode === 'self';
           if (!Number.isInteger(partySize)) throw new Error('報名人數必須為整數');
           if (!Number.isInteger(companionBeginners) || companionBeginners < 0 || companionBeginners >= partySize) throw new Error('同行新手人數必須介於 0 與同行人數之間');
@@ -2961,7 +3069,8 @@
           applySessionAvailability(await fetchSessionAvailability(sessionId));
           attemptedBooking = true;
           // Books when spots remain; when full, the server puts the participant on the waitlist instead.
-          const { data: outcome, error } = await sb.rpc('book_or_waitlist_test', {
+          const { data: outcome, error } = await sb.rpc('book_with_dupr_test', {
+            p_slots: bookingForm.value.duprSlots.filter(n => n <= partySize),
             p_session_id: sessionId,
             p_player_id: pickedFriend ? pickedFriend.player_id : null,
             p_phone: phone,
@@ -2992,6 +3101,59 @@
           bookingError.value = friendlyError(e);
         } finally {
           bookingLoading.value = false;
+        }
+      }
+
+      // ---- seat strip helpers ----
+      function toggleSlot(target, key, n, on) {
+        const current = target[key] || [];
+        target[key] = on ? [...new Set([...current, n])].sort((a, b) => a - b) : current.filter(x => x !== n);
+      }
+      function seatBeginners(row) {
+        if (row.beginnerSeatsDraft) return row.beginnerSeatsDraft;
+        const seats = row.is_beginner ? [1] : [];
+        for (let i = 0; i < Number(row.companion_beginner_count || 0); i++) seats.push(i + 2);
+        return seats;
+      }
+      function seatStripVisible(row, duprEnabled) {
+        return Number(row.party_size || 1) > 1 || Boolean(duprEnabled) || Boolean(row.is_beginner)
+          || (row.booking_status === 'active' && (row.session_status ?? adminSelectedSession.value?.status) === 'open');
+      }
+      // Beginner seats save immediately, like DUPR. Companions are anonymous, so only the count is stored;
+      // the tapped seat stays marked locally so the tile the user touched is the one that changes.
+      async function toggleSeatBeginner(row, n, on) {
+        if (row.beginnerSaving) return;
+        const next = on ? [...new Set([...seatBeginners(row), n])].sort((a, b) => a - b) : seatBeginners(row).filter(x => x !== n);
+        const before = row.beginnerSeatsDraft;
+        row.beginnerSeatsDraft = next;
+        row.beginnerDraft = next.includes(1);
+        row.companionBeginnerDraft = next.filter(x => x > 1).length;
+        row.beginnerSaveError = '';
+        await saveInlineBeginners(row);
+        if (row.beginnerSaveError) {
+          row.beginnerSeatsDraft = before;
+          delete row.beginnerDraft;
+          delete row.companionBeginnerDraft;
+        }
+      }
+      // DUPR seats update optimistically and roll back only on error.
+      async function setDupr(row, slot, selected) {
+        if (row.duprSaving) return;
+        const before = [...(row.dupr_slots || [])];
+        row.dupr_slots = selected ? [...new Set([...before, slot])].sort((a, b) => a - b) : before.filter(n => n !== slot);
+        row.duprSaving = true;
+        try {
+          const { data, error } = await sb.rpc('edit_dupr_slot_test', {
+            p_slot: slot, p_booking_id: row.booking_id,
+            p_expected_player: row.dupr_player_id, p_selected: selected
+          });
+          if (error) throw error;
+          row.dupr_slots = data;
+        } catch (e) {
+          row.dupr_slots = before;
+          showToast(friendlyError(e));
+        } finally {
+          row.duprSaving = false;
         }
       }
 
@@ -3184,7 +3346,7 @@
       async function cancelAdminBooking(row) {
         const confirmed = row.financial_status === 'confirmed';
         const message = confirmed
-          ? `確定取消「${row.nickname}」的報名嗎？\n\n此筆已收款，取消後原收款紀錄仍會保留。若需要退款或補回套票，請另外新增財務修正。`
+          ? `確定取消「${row.nickname}」的報名嗎？\n\n此筆已確認收款，取消後原收款紀錄仍會保留。若需要退款或補回套票，請另外新增財務修正。`
           : `確定取消「${row.nickname}」的報名嗎？\n\n此筆尚未確認收款，取消後待確認財務紀錄會一併移除。`;
         if (!confirm(message)) return;
 
@@ -3374,18 +3536,7 @@
         try {
           if (!profileForm.value.nickname) throw new Error('暱稱不能空白');
 
-          let duprRating = null;
-          const rawDupr = String(profileForm.value.duprRating ?? '').trim();
-          if (rawDupr !== '') {
-            duprRating = Number(rawDupr);
-            if (!Number.isFinite(duprRating) || duprRating < 2 || duprRating > 8) {
-              throw new Error('DUPR 分數需介於 2.000 到 8.000');
-            }
-            if (!/^\d+(?:\.\d{1,3})?$/.test(rawDupr)) {
-              throw new Error('DUPR 分數最多輸入到小數點後三位');
-            }
-            duprRating = Math.round(duprRating * 1000) / 1000;
-          }
+          const duprRating = parseDuprRating(profileForm.value.duprRating);
 
           const { error: profileUpdateError } = await sb.rpc('update_profile_with_remittance', {
             p_nickname: profileForm.value.nickname,
@@ -3407,6 +3558,7 @@
       }
 
       async function openAdminSession(session) {
+        adminRoster.value = [];
         adminSelectedSession.value = session;
         settledNoteEditing.value = false;
         settledNoteDraft.value = session.internal_note || '';
@@ -3414,7 +3566,8 @@
         adminWaitlist.value = [];
         loadAdminWaitlist(session.session_id);
         adminRosterLoading.value = true;
-        const { data, error } = await sb.rpc('get_admin_roster_with_remittance', { p_session_id: session.session_id });
+        const { data, error } = await sb.rpc('admin_dupr_party_test', { p_session_id: session.session_id });
+        if (adminSelectedSession.value?.session_id !== session.session_id) return;
         adminRosterLoading.value = false;
         if (error) { showToast(friendlyError(error)); return; }
         adminRoster.value = data || [];
@@ -3428,7 +3581,7 @@
           adminSelectedSession.value = updated;
           if (!settledNoteEditing.value) settledNoteDraft.value = updated.internal_note || '';
         }
-        const { data, error } = await sb.rpc('get_admin_roster_with_remittance', { p_session_id: adminSelectedSession.value.session_id });
+        const { data, error } = await sb.rpc('admin_dupr_party_test', { p_session_id: adminSelectedSession.value.session_id });
         if (!error) adminRoster.value = data || [];
         await loadAdminWaitlist(adminSelectedSession.value.session_id);
       }
@@ -3681,7 +3834,8 @@
           end: toTaipeiInput(session.end_at),
           venue: session.venue || '',
           venueUrl: session.venue_url || '',
-          category: session.category || '一般場&新手場',
+          duprEnabled: isDuprSession(session),
+          category: categoryText(session.category) || '一般場&新手場',
           capacity: Number(session.capacity || 8),
           beginnerCapacity: Number(session.beginner_capacity ?? 8),
           price: Number(session.default_price || 0),
@@ -3773,7 +3927,8 @@
             }
 
             if (editedId) {
-              const { error } = await sb.rpc('update_session_with_beginners', {
+              const { error } = await sb.rpc('update_dupr_session_test', {
+                p_dupr_enabled: Boolean(sessionForm.value.duprEnabled),
                 p_session_id: editedId,
                 p_start_at: values.start,
                 p_end_at: values.end,
@@ -3798,6 +3953,7 @@
                 venue: values.venue,
                 venue_url: values.venueUrl,
                 category: values.category,
+                dupr_enabled_test: Boolean(sessionForm.value.duprEnabled),
                 capacity: values.capacity,
                 beginner_capacity: values.beginnerCapacity,
                 default_price: values.price,
@@ -3833,6 +3989,142 @@
         finally { adminActionLoading.value = false; }
       }
 
+      // Back gesture / back button: every open layer (detail view or sheet) owns one history entry.
+      // Back closes the top layer; closing a layer in the UI consumes its entry, so history never piles up.
+      const close = flag => () => { flag.value = false; };
+      const SHEET_LAYERS = [ // topmost first
+        [showPaymentQr, closePaymentQr],
+        [showPasswordReset, close(showPasswordReset)],
+        [showAccountSettings, close(showAccountSettings)],
+        [showCreateGuestPlayer, close(showCreateGuestPlayer)],
+        [showFinanceEdit, closeFinanceEdit],
+        [showProfile, closeProfile],
+        [showAuth, close(showAuth)],
+        [showBooking, close(showBooking)],
+        [showSubstitute, close(showSubstitute)],
+        [showAdminPlayer, close(showAdminPlayer)],
+        [showPackagePlans, close(showPackagePlans)],
+        [showCreateSession, close(showCreateSession)]
+      ];
+      const layerDepth = computed(() => (subView.value ? 1 : 0) + SHEET_LAYERS.filter(([open]) => open.value).length);
+      const baseUrl = () => location.pathname + location.search;
+      function viewUrl() {
+        if (subView.value === 'session' && selectedSession.value) return `${baseUrl()}#session=${encodeURIComponent(selectedSession.value.id)}`;
+        if (subView.value === 'adminSession' && adminSelectedSession.value) return `${baseUrl()}#admin-session=${encodeURIComponent(adminSelectedSession.value.session_id)}`;
+        return baseUrl();
+      }
+      let historyDepth = 0;
+      let applyingHistory = false;
+      let ignoreNextPop = false;
+      function closeTopLayer() {
+        const top = SHEET_LAYERS.find(([open]) => open.value);
+        if (top) top[1]();
+        else if (subView.value) closeSubView();
+      }
+      watch(layerDepth, depth => {
+        if (applyingHistory) return;
+        try {
+          while (depth > historyDepth) history.pushState({ pickleLayer: ++historyDepth }, '', viewUrl());
+          if (depth < historyDepth) {
+            ignoreNextPop = true;
+            history.go(depth - historyDepth);
+            historyDepth = depth;
+          }
+        } catch (_) { /* history unavailable (sandboxed preview): back gesture simply leaves */ }
+      });
+      window.addEventListener('popstate', event => {
+        if (ignoreNextPop) { ignoreNextPop = false; return; }
+        const target = Number(event.state?.pickleLayer || 0);
+        if (target > historyDepth) { ignoreNextPop = true; history.go(historyDepth - target); return; } // forward: stay put
+        if (historyDepth === 0) return;
+        applyingHistory = true;
+        while (historyDepth > target && layerDepth.value > 0) { closeTopLayer(); historyDepth -= 1; }
+        historyDepth = target;
+        nextTick(() => { applyingHistory = false; });
+      });
+      // Sheets share one behaviour: named by their heading, focus moves in on open and stays inside,
+      // Esc closes the top sheet, and focus goes back to whatever opened it.
+      const openSheetCount = computed(() => SHEET_LAYERS.filter(([open]) => open.value).length);
+      const dialogStack = []; // { dialog, opener }
+      let dialogSeq = 0;
+      const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      function prepareDialog(dialog) {
+        const heading = dialog.querySelector('h2');
+        if (heading) {
+          if (!heading.id) heading.id = `sheet-title-${++dialogSeq}`;
+          if (!dialog.hasAttribute('aria-labelledby')) dialog.setAttribute('aria-labelledby', heading.id);
+          heading.setAttribute('tabindex', '-1');
+        }
+        return heading || dialog;
+      }
+      function topDialog() {
+        for (let i = dialogStack.length - 1; i >= 0; i--) if (dialogStack[i].dialog.isConnected) return dialogStack[i].dialog;
+        return null;
+      }
+      function syncDialogs(opener) {
+        const present = [...document.querySelectorAll('[role="dialog"]')];
+        let restore = null;
+        for (let i = dialogStack.length - 1; i >= 0; i--) {
+          if (!dialogStack[i].dialog.isConnected) restore = dialogStack.splice(i, 1)[0].opener || restore;
+        }
+        const added = present.filter(dialog => !dialogStack.some(entry => entry.dialog === dialog));
+        added.forEach(dialog => {
+          const target = prepareDialog(dialog);
+          dialogStack.push({ dialog, opener: opener && opener !== document.body ? opener : null });
+          if (!dialog.contains(document.activeElement)) target.focus({ preventScroll: true });
+        });
+        if (!added.length && restore?.isConnected && !topDialog()?.contains(document.activeElement)) restore.focus({ preventScroll: true });
+      }
+      watch(openSheetCount, (count, previous) => {
+        const opener = document.activeElement;
+        nextTick(() => syncDialogs(opener));
+        if (count < previous) setTimeout(() => syncDialogs(null), 400); // after the sheet's leave transition
+      });
+      document.addEventListener('keydown', event => {
+        if (!openSheetCount.value) return;
+        if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) {
+          event.preventDefault();
+          closeTopLayer();
+          return;
+        }
+        if (event.key !== 'Tab') return;
+        const dialog = topDialog();
+        if (!dialog) return;
+        const items = [...dialog.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null || el === document.activeElement);
+        if (!items.length) { event.preventDefault(); return; }
+        const first = items[0], last = items[items.length - 1];
+        const inside = dialog.contains(document.activeElement);
+        if (event.shiftKey && (!inside || document.activeElement === first || document.activeElement === dialog.querySelector('h2'))) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && (!inside || document.activeElement === last)) {
+          event.preventDefault(); first.focus();
+        }
+      });
+
+      // A refresh on a detail view comes back to it.
+      const restoreTarget = (() => {
+        const match = location.hash.match(/^#(session|admin-session)=(.+)$/);
+        return match ? { kind: match[1], id: decodeURIComponent(match[2]) } : null;
+      })();
+      // Reloading an entry this page pushed: the list entry is already below it, so reuse this one.
+      const reloadedOwnEntry = Number(history.state?.pickleLayer || 0) === 1;
+      if (restoreTarget) { try { history.replaceState(null, '', baseUrl()); } catch (_) {} }
+      function restoreViewFromHash() {
+        if (!restoreTarget) return;
+        let open = null;
+        if (restoreTarget.kind === 'session') {
+          const session = publicSessions.value.find(item => String(item.id) === restoreTarget.id);
+          if (session) open = () => viewSession(session);
+        } else if (profile.value?.role === 'admin') {
+          const session = adminSessions.value.find(item => String(item.session_id) === restoreTarget.id);
+          if (session) open = () => { activeTab.value = 'admin'; openAdminSession(session); };
+        }
+        if (!open) return;
+        if (reloadedOwnEntry) historyDepth = 1;
+        open();
+        if (reloadedOwnEntry) nextTick(() => { try { history.replaceState({ pickleLayer: 1 }, '', viewUrl()); } catch (_) {} });
+      }
+
       onMounted(async () => {
 
         await Promise.all([refreshAuthState(), loadPublicSessions()]);
@@ -3853,10 +4145,12 @@
           if (user.value?.id !== session?.user?.id) closeProfile();
           user.value = session?.user || null;
         });
+        restoreViewFromHash();
         booting.value = false;
       });
 
       return {
+        categoryText, isDuprSession, closedReason, headerSession, openSheetCount,
         booting, user, profile, activeTab, subView, toast,
         publicSessions, publicSessionsHasMore, sessionsLoading, filteredPublicSessions, expandedPublicRoster, SESSION_PLACEHOLDER_IMAGE,
         selectedSession, publicRoster, rosterLoading, canBookSelectedSession,
@@ -3871,7 +4165,7 @@
         closeProfile, showProfile, profileLoading, profileRemittanceReady, profileError, profileForm, ownPhoneEdit, ownPhoneLoading, ownPhoneError, ownPhoneForm,
         ownPasswordEdit, ownPasswordLoading, ownPasswordError, ownPasswordForm,
         showSubstitute, substituteLoading, substituteForm, substituteContext,
-        adminMode, adminSessions, adminSessionsHasMore, adminSelectedSession, adminRoster, adminRosterLoading, adminRosterParticipantCount,
+        toggleSlot, seatBeginners, seatStripVisible, toggleSeatBeginner, setDupr, adminMode, adminSessions, adminSessionsHasMore, adminSelectedSession, adminRoster, adminRosterLoading, adminRosterParticipantCount,
         adminActionLoading, adminFinance, adminFinanceHasMore, financeFilter,
         adminPlayers, adminPlayersLoading, adminPlayersHasMore, adminPlayerSearch,
         showAdminPlayer, adminPlayerTarget, adminPlayerHistory, adminPlayerHistoryLoading, adminPlayerHistoryHasMore,
@@ -3896,13 +4190,13 @@
         confirmFinance, reopenFinance, openFinanceEdit, saveFinanceEdit,
         openCreateSession, openEditSession, applySessionTimeDefaults, handleSessionPhotoChange, clearSessionPhoto, saveSession, cancelCurrentSession, settleCurrentSession,
         openAdminPlayers, openCreateGuestPlayer, createGuestPlayer, loadAdminSessions, loadMoreAdminSessions, loadAdminPlayers, loadMoreAdminPlayers, openAdminPlayer,
-        openAdminAccountSettings, saveAdminPlayerPhone, toggleAdminPlayerStatus, deleteAdminPlayer, openAdminPasswordResetFromSettings,
+        adminRating, savingRating, saveAdminRating, openAdminAccountSettings, saveAdminPlayerPhone, toggleAdminPlayerStatus, deleteAdminPlayer, openAdminPasswordResetFromSettings,
         openAdminPasswordReset, submitAdminPasswordReset, purchasePackageForPlayer, addPlayerAdjustment,
         openPackagePlans, editPackagePlan, resetPackagePlanForm, savePackagePlan,
         openAdminFinance, loadAdminFinance, loadMoreAdminFinance, exportFinanceCsv
       };
     }
-  }).component('status-pill', StatusPill).mount('#app');
+  }).component('status-pill', StatusPill).component('seat-strip', SeatStrip).mount('#app');
 </script>
 </body>
 </html>
