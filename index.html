@@ -235,6 +235,7 @@
     .tag { display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap; height: 24px; padding: 0 var(--space-2);
       border-radius: var(--radius-pill); background: rgb(var(--neutral-100)); color: rgb(var(--neutral-600));
       font-size: var(--text-caption); line-height: var(--lh-caption); font-weight: 600; }
+    .tag.tag-sm { height: 20px; padding: 0 6px; font-size: 11px; line-height: 16px; } /* quiet, secondary info */
     .text-meta .tag { height: 20px; }
 
     /* Loading placeholders that keep the card's shape. */
@@ -254,20 +255,20 @@
     .toast-slot.above-cta-tall { bottom: calc(140px + env(safe-area-inset-bottom)); }
 
     /* Seat strip: one tile per person in a booking (本人, 同行 1, ...). Beginner and DUPR are states on the seat. */
-    .seat-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--space-2); }
-    .seat { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-2) var(--space-3) var(--space-3);
-      border: 1px solid rgb(var(--line)); border-radius: var(--radius-md); background: rgb(var(--surface)); }
-    .seat-name { font-size: var(--text-meta); line-height: var(--lh-meta); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .seat-states { display: flex; gap: var(--space-1); min-height: 0; }
+    /* Seat strip: one row per person; name on the left, toggle chips on the right. */
+    .seat-strip { display: flex; flex-direction: column; }
+    .seat { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; min-height: 44px; }
+    .seat + .seat { border-top: 1px solid rgb(var(--line)); }
+    .seat-name { flex: 1 1 auto; min-width: 0; font-size: var(--text-meta); line-height: var(--lh-meta); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seat-states { display: flex; gap: var(--space-2); flex-shrink: 0; }
     .seat-states:empty { display: none; }
-    .seat-toggle { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; height: 32px; padding: 0 var(--space-1);
-      display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
-      border: 1px solid rgb(var(--line)); border-radius: var(--radius-sm); background: rgb(var(--surface)); color: rgb(var(--neutral-500));
-      font-size: var(--text-caption); line-height: var(--lh-caption); font-weight: 600;
-      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
-    .seat-toggle::before { content: ""; position: absolute; inset: -6px -2px; }   /* 44px touch target around a 32px mark */
-    .seat-toggle[data-on="true"] { background: rgb(var(--ink)); border-color: rgb(var(--ink)); color: rgb(var(--surface)); }
-    span.seat-toggle { flex: 0 0 auto; }
+    .seat-toggle { position: relative; display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 0; height: 28px; padding: 0 10px 0 8px;
+      border: 0; border-radius: var(--radius-pill); background: rgb(var(--neutral-100)); color: rgb(var(--neutral-600));
+      font-size: var(--text-caption); line-height: var(--lh-caption); font-weight: 600; white-space: nowrap;
+      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+    .seat-toggle svg { width: 14px; height: 14px; flex: none; }
+    .seat-toggle::before { content: ""; position: absolute; inset: -8px -2px; }   /* 44px touch target around a 28px chip */
+    .seat-toggle[data-on="true"] { background: rgb(var(--ink)); color: #fff; }
     .seat-toggle:disabled { opacity: .5; }
 
     /* Waitlist: deliberately quiet, one step below body copy. */
@@ -419,7 +420,7 @@
                 <div class="w-9 h-9 rounded-full bg-gray-100 text-muted flex items-center justify-center text-meta font-bold">{{ index + 1 }}</div>
                 <div class="font-semibold flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
                   <span class="truncate" :class="row.companion ? 'text-muted' : ''">{{ row.displayName }}</span>
-                  <span v-if="row.dupr_rating != null" class="tag">DUPR {{ formatDupr(row.dupr_rating) }}</span>
+                  <span v-if="selectedSession.dupr_enabled ? row.playsDupr : row.dupr_rating != null" class="tag tag-sm">DUPR{{ row.dupr_rating != null ? ` ${formatDupr(row.dupr_rating)}` : '' }}</span>
                 </div>
                 <status-pill :s="payState(row.payment_status === 'confirmed')"></status-pill>
               </div>
@@ -1725,7 +1726,7 @@
     template: `<div class="seat-strip" role="group" aria-label="參加者">
       <div v-for="n in Math.max(1, seats)" :key="n" class="seat">
         <div class="seat-name">{{ n === 1 ? (firstLabel || '本人') : '同行 ' + (n - 1) }}</div>
-        <div class="seat-states"><template v-if="showBeginner"><button v-if="editable" type="button" class="seat-toggle" :data-on="beginners.includes(n)" :aria-pressed="beginners.includes(n)" :disabled="busy" @click="$emit('beginner', n, !beginners.includes(n))">新手</button><span v-else-if="beginners.includes(n)" class="seat-toggle" data-on="true">新手</span></template><template v-if="showDupr"><button v-if="duprEditable" type="button" class="seat-toggle" :data-on="duprSlots.includes(n)" :aria-pressed="duprSlots.includes(n)" :disabled="busy" @click="$emit('dupr', n, !duprSlots.includes(n))">DUPR</button><span v-else-if="duprSlots.includes(n)" class="seat-toggle" data-on="true">DUPR</span></template></div>
+        <div class="seat-states"><template v-if="showBeginner"><button v-if="editable" type="button" class="seat-toggle" :data-on="beginners.includes(n)" :aria-pressed="beginners.includes(n)" :disabled="busy" @click="$emit('beginner', n, !beginners.includes(n))"><svg v-if="beginners.includes(n)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>新手</button><span v-else-if="beginners.includes(n)" class="seat-toggle" data-on="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>新手</span></template><template v-if="showDupr"><button v-if="duprEditable" type="button" class="seat-toggle" :data-on="duprSlots.includes(n)" :aria-pressed="duprSlots.includes(n)" :disabled="busy" @click="$emit('dupr', n, !duprSlots.includes(n))"><svg v-if="duprSlots.includes(n)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>DUPR</button><span v-else-if="duprSlots.includes(n)" class="seat-toggle" data-on="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>DUPR</span></template></div>
       </div>
     </div>`
   };
@@ -1910,10 +1911,12 @@
         const rows = [];
         for (const row of publicRoster.value) {
           const size = Math.max(1, Number(row.party_size || 1));
+          const duprSlots = Array.isArray(row.dupr_slots) ? row.dupr_slots.map(Number) : [];
           rows.push({
             ...row,
             displayKey: `${row.booking_id}-0`,
             displayName: row.nickname,
+            playsDupr: duprSlots.includes(1),
             companion: false
           });
           for (let i = 1; i < size; i += 1) {
@@ -1922,6 +1925,7 @@
               displayKey: `${row.booking_id}-${i}`,
               displayName: `同行 ${i}`,
               dupr_rating: null,
+              playsDupr: duprSlots.includes(i + 1),
               companion: true
             });
           }
@@ -2848,7 +2852,7 @@
         subView.value = 'session';
         loadSessionWaitlist(session.id);
         rosterLoading.value = true;
-        const { data, error } = await sb.rpc('get_public_roster_with_beginners', { p_session_id: session.id });
+        const { data, error } = await sb.rpc('get_public_roster_dupr_test', { p_session_id: session.id });
         rosterLoading.value = false;
         if (error) { showToast(`名單載入失敗：${friendlyError(error)}`); return; }
         publicRoster.value = data || [];
@@ -3098,7 +3102,7 @@
           await Promise.all([loadPublicSessions(), loadMyData(true)]);
           try { applySessionAvailability(await fetchSessionAvailability(sessionId)); } catch {}
           if (subView.value === 'session' && selectedSession.value?.id === sessionId) {
-            const roster = await sb.rpc('get_public_roster_with_beginners', { p_session_id: sessionId });
+            const roster = await sb.rpc('get_public_roster_dupr_test', { p_session_id: sessionId });
             if (!roster.error) publicRoster.value = roster.data || [];
             await loadSessionWaitlist(sessionId);
           }
