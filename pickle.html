@@ -362,7 +362,7 @@
             <div class="p-5 border-b border-line">
               <div class="flex items-start justify-between gap-4">
                 <div>
-                  <div class="text-meta font-bold text-muted mb-2 flex items-center gap-2"><span>{{ categoryText(selectedSession.category) }}</span><span v-if="isDuprSession(selectedSession)" class="tag">DUPR</span></div>
+                  <div class="text-meta font-bold text-muted mb-2 flex items-center gap-2"><span>{{ categoryText(selectedSession.category) }}</span></div>
                   <h1 class="text-heading font-bold">{{ formatDateLong(selectedSession.start_at) }}</h1>
                   <div class="text-lead font-semibold mt-1">{{ formatTimeRange(selectedSession.start_at, selectedSession.end_at) }}</div>
                 </div>
@@ -424,7 +424,11 @@
                 <status-pill :s="payState(row.payment_status === 'confirmed')"></status-pill>
               </div>
             </div>
-            <div v-if="sessionWaitlist.length" class="waitlist-line mt-3 pt-3 border-t border-line flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div v-if="sessionWaitlistFailed" class="waitlist-line mt-3 pt-3 border-t border-line flex items-center gap-3">
+              <span>候補載入失敗</span>
+              <button @click="loadSessionWaitlist(selectedSession.id)" type="button" class="hit min-h-0 h-8 font-semibold underline underline-offset-4">重新載入</button>
+            </div>
+            <div v-else-if="sessionWaitlist.length" class="waitlist-line mt-3 pt-3 border-t border-line flex flex-wrap items-center gap-x-3 gap-y-1">
               <span class="font-semibold text-muted">候補</span>
               <span v-for="w in sessionWaitlist" :key="w.player_id" class="inline-flex items-center">
                 {{ w.nickname }}<template v-if="w.party_size > 1">&nbsp;+{{ w.party_size - 1 }}</template>
@@ -464,7 +468,7 @@
                 <div class="text-lead font-semibold mt-1">{{ formatTimeRange(adminSelectedSession.start_at, adminSelectedSession.end_at) }}</div>
                 <div class="data-text text-muted mt-2 flex items-center gap-2">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
-                  <span>{{ categoryText(adminSelectedSession.category) }}</span><span v-if="isDuprSession(adminSelectedSession)" class="tag">DUPR</span>
+                  <span>{{ categoryText(adminSelectedSession.category) }}</span>
                 </div>
               </div>
               <status-pill class="self-start" :s="sessionDbState(adminSelectedSession.status)"></status-pill>
@@ -628,7 +632,11 @@
                 </div>
               </div>
             </div>
-            <div v-if="adminWaitlist.length" class="waitlist-line px-5 py-4 border-t border-line">
+            <div v-if="adminWaitlistFailed" class="waitlist-line px-5 py-4 border-t border-line flex items-center gap-3">
+              <span class="font-semibold text-muted">候補載入失敗</span>
+              <button @click="loadAdminWaitlist(adminSelectedSession.session_id)" type="button" class="hit min-h-0 h-8 font-semibold underline underline-offset-4">重新載入</button>
+            </div>
+            <div v-else-if="adminWaitlist.length" class="waitlist-line px-5 py-4 border-t border-line">
               <div class="font-semibold text-muted mb-1">候補 {{ adminWaitlist.length }}</div>
               <div v-for="w in adminWaitlist" :key="w.player_id" class="flex items-center justify-between gap-3 py-1">
                 <span class="flex flex-wrap gap-x-3"><span>{{ w.position }}. {{ w.nickname }}<template v-if="w.party_size > 1">&nbsp;+{{ w.party_size - 1 }}</template></span><a :href="`tel:${w.phone}`" class="underline decoration-gray-300 underline-offset-4">{{ w.phone }}</a></span>
@@ -681,7 +689,7 @@
                 <div class="mt-4 data-text text-muted flex flex-col gap-2">
                   <div class="flex items-center gap-2">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    <span>{{ categoryText(session.category) }}</span><span v-if="isDuprSession(session)" class="tag">DUPR</span>
+                    <span>{{ categoryText(session.category) }}</span>
                   </div>
                   <div class="flex items-center gap-2 text-ink font-semibold">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
@@ -758,7 +766,7 @@
                   </div>
                   <div class="data-text text-muted mt-3 flex items-center gap-2">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
-                    <span>{{ categoryText(row.category) }}</span><span v-if="isDuprSession(row)" class="tag">DUPR</span>
+                    <span>{{ categoryText(row.category) }}</span>
                   </div>
                   <div v-if="!row.is_my_participation" class="mt-2 data-text text-muted">參加者：{{ row.participant_nickname }}</div>
                   <seat-strip v-if="seatStripVisible(row, row.dupr_enabled)" class="mt-3" :seats="Number(row.party_size || 1)" :first-label="row.participant_nickname || '本人'"
@@ -870,7 +878,7 @@
                       <div class="font-semibold mt-1">{{ formatTimeRange(session.start_at, session.end_at) }}</div>
                       <div class="data-text text-muted mt-2 flex items-center gap-2">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
-                        <span>{{ categoryText(session.category) }}</span><span v-if="isDuprSession(session)" class="tag">DUPR</span>
+                        <span>{{ categoryText(session.category) }}</span>
                       </div>
                     </div>
                     <status-pill class="self-start" :s="sessionDbState(session.status)"></status-pill>
@@ -1944,15 +1952,21 @@
       const bookingWaitlistMode = computed(() => canWaitlistSelectedSession.value);
       const bookingPartyCap = computed(() => bookingWaitlistMode.value ? 20 : Math.max(1, Number(selectedSession.value?.remaining_spots || 1)));
 
+      const sessionWaitlistFailed = ref(false);
+      const adminWaitlistFailed = ref(false);
       async function loadSessionWaitlist(sessionId) {
-        if (!sessionId) { sessionWaitlist.value = []; return; }
+        if (!sessionId) { sessionWaitlist.value = []; sessionWaitlistFailed.value = false; return; }
         const { data, error } = await sb.rpc('get_session_waitlist_test', { p_session_id: sessionId });
-        if (!error && selectedSession.value?.id === sessionId) sessionWaitlist.value = data || [];
+        if (selectedSession.value?.id !== sessionId) return;
+        sessionWaitlistFailed.value = Boolean(error);
+        if (!error) sessionWaitlist.value = data || [];
       }
       async function loadAdminWaitlist(sessionId) {
-        if (!sessionId) { adminWaitlist.value = []; return; }
+        if (!sessionId) { adminWaitlist.value = []; adminWaitlistFailed.value = false; return; }
         const { data, error } = await sb.rpc('get_admin_session_waitlist_test', { p_session_id: sessionId });
-        if (!error && adminSelectedSession.value?.session_id === sessionId) adminWaitlist.value = data || [];
+        if (adminSelectedSession.value?.session_id !== sessionId) return;
+        adminWaitlistFailed.value = Boolean(error);
+        if (!error) adminWaitlist.value = data || [];
       }
       async function leaveWaitlist(sessionId, playerId, fromAdmin = false, nickname = '') {
         const verb = fromAdmin ? '移除' : '取消';
@@ -1973,7 +1987,7 @@
         if (promotingWaitlist.value || !adminSelectedSession.value) return;
         promotingWaitlist.value = true;
         try {
-          const { error } = await sb.rpc('promote_with_dupr_test', { p_session_id: adminSelectedSession.value.session_id, p_player_id: w.player_id });
+          const { error } = await sb.rpc('promote_with_seats_test', { p_session_id: adminSelectedSession.value.session_id, p_player_id: w.player_id });
           if (error) throw error;
           await Promise.all([refreshAdminDetail(), loadPublicSessions()]);
           showToast(w.party_size > 1 ? `已將 ${w.nickname} 等 ${w.party_size} 位加入報名，付款待確認` : `已將 ${w.nickname} 加入報名，付款待確認`);
@@ -1991,12 +2005,12 @@
       // Search existing players while typing a friend's nickname. No match, no list.
       watch(() => [bookingForm.value.nickname, bookingForm.value.mode, showBooking.value], ([nickname, mode, open]) => {
         clearTimeout(friendSearchTimer);
+        const seq = ++friendSearchSeq; // any change retires a query still in flight
         if (!open || mode !== 'friend') { friendResults.value = []; return; }
         if (friendPick.value && nickname === friendPick.value.nickname) return;
         friendPick.value = null;
         const q = (nickname || '').trim();
         if (q.length < 2) { friendResults.value = []; return; }
-        const seq = ++friendSearchSeq;
         friendSearchTimer = setTimeout(async () => {
           const { data, error } = await sb.rpc('search_players_for_booking_test', { p_query: q });
           if (seq !== friendSearchSeq) return;
@@ -2264,7 +2278,7 @@
         }
 
         const [bookingsRes, financeRes, balanceRes] = await Promise.all([
-          sb.rpc('my_dupr_bookings_test', { p_limit: 30, p_offset: myBookingsOffset.value }),
+          sb.rpc('my_seat_bookings_test', { p_limit: 30, p_offset: myBookingsOffset.value }),
           sb.rpc('get_my_financial_history', { p_limit: 30, p_offset: myFinanceOffset.value }),
           sb.rpc('get_my_package_balance')
         ]);
@@ -2283,7 +2297,7 @@
 
       async function loadMoreBookings() {
         myBookingsOffset.value += 30;
-        const { data, error } = await sb.rpc('my_dupr_bookings_test', { p_limit: 30, p_offset: myBookingsOffset.value });
+        const { data, error } = await sb.rpc('my_seat_bookings_test', { p_limit: 30, p_offset: myBookingsOffset.value });
         if (error) { showToast(friendlyError(error)); return; }
         myBookings.value.push(...(data || []));
         myBookingsHasMore.value = (data || []).length === 30;
@@ -3069,15 +3083,15 @@
           applySessionAvailability(await fetchSessionAvailability(sessionId));
           attemptedBooking = true;
           // Books when spots remain; when full, the server puts the participant on the waitlist instead.
-          const { data: outcome, error } = await sb.rpc('book_with_dupr_test', {
+          // The server derives the beginner counts from these exact seats.
+          const { data: outcome, error } = await sb.rpc('book_with_seats_test', {
             p_slots: bookingForm.value.duprSlots.filter(n => n <= partySize),
+            p_beginner_slots: group ? seatsMarked.filter(n => n <= partySize) : (isBeginner ? [1] : []),
             p_session_id: sessionId,
             p_player_id: pickedFriend ? pickedFriend.player_id : null,
             p_phone: phone,
             p_nickname: nickname,
-            p_party_size: partySize,
-            p_is_beginner: isBeginner,
-            p_companion_beginner_count: companionBeginners
+            p_party_size: partySize
           });
           if (error) throw error;
           showBooking.value = false;
@@ -3111,6 +3125,7 @@
       }
       function seatBeginners(row) {
         if (row.beginnerSeatsDraft) return row.beginnerSeatsDraft;
+        if (Array.isArray(row.beginner_slots)) return row.beginner_slots;
         const seats = row.is_beginner ? [1] : [];
         for (let i = 0; i < Number(row.companion_beginner_count || 0); i++) seats.push(i + 2);
         return seats;
@@ -3119,21 +3134,35 @@
         return Number(row.party_size || 1) > 1 || Boolean(duprEnabled) || Boolean(row.is_beginner)
           || (row.booking_status === 'active' && (row.session_status ?? adminSelectedSession.value?.status) === 'open');
       }
-      // Beginner seats save immediately, like DUPR. Companions are anonymous, so only the count is stored;
-      // the tapped seat stays marked locally so the tile the user touched is the one that changes.
+      // Beginner seats save immediately, like DUPR, and the server remembers exactly which seat it is.
       async function toggleSeatBeginner(row, n, on) {
         if (row.beginnerSaving) return;
-        const next = on ? [...new Set([...seatBeginners(row), n])].sort((a, b) => a - b) : seatBeginners(row).filter(x => x !== n);
-        const before = row.beginnerSeatsDraft;
-        row.beginnerSeatsDraft = next;
-        row.beginnerDraft = next.includes(1);
-        row.companionBeginnerDraft = next.filter(x => x > 1).length;
+        const before = seatBeginners(row);
+        row.beginnerSeatsDraft = on ? [...new Set([...before, n])].sort((a, b) => a - b) : before.filter(x => x !== n);
         row.beginnerSaveError = '';
-        await saveInlineBeginners(row);
-        if (row.beginnerSaveError) {
-          row.beginnerSeatsDraft = before;
-          delete row.beginnerDraft;
-          delete row.companionBeginnerDraft;
+        row.beginnerSaving = true;
+        try {
+          const { data, error } = await sb.rpc('edit_beginner_slot_test', {
+            p_booking_id: row.booking_id, p_slot: n, p_selected: on,
+            p_expected_player: row.dupr_player_id ?? row.player_id
+          });
+          if (error) throw error;
+          const seats = Array.isArray(data) ? data : row.beginnerSeatsDraft;
+          for (const record of [row, ...myBookings.value, ...adminRoster.value]) {
+            if (record.booking_id !== row.booking_id) continue;
+            record.beginner_slots = seats;
+            record.is_beginner = seats.includes(1);
+            record.companion_beginner_count = seats.filter(x => x > 1).length;
+            record.beginner_count = seats.length;
+            delete record.beginnerSeatsDraft;
+          }
+          if (await retryBeginnerAvailability(row)) showToast('新手資料已儲存');
+          else showToast('新手資料已儲存，請重試更新名額');
+        } catch (e) {
+          delete row.beginnerSeatsDraft;
+          row.beginnerSaveError = friendlyError(e);
+        } finally {
+          row.beginnerSaving = false;
         }
       }
       // DUPR seats update optimistically and roll back only on error.
@@ -3566,7 +3595,7 @@
         adminWaitlist.value = [];
         loadAdminWaitlist(session.session_id);
         adminRosterLoading.value = true;
-        const { data, error } = await sb.rpc('admin_dupr_party_test', { p_session_id: session.session_id });
+        const { data, error } = await sb.rpc('admin_seat_party_test', { p_session_id: session.session_id });
         if (adminSelectedSession.value?.session_id !== session.session_id) return;
         adminRosterLoading.value = false;
         if (error) { showToast(friendlyError(error)); return; }
@@ -3581,7 +3610,7 @@
           adminSelectedSession.value = updated;
           if (!settledNoteEditing.value) settledNoteDraft.value = updated.internal_note || '';
         }
-        const { data, error } = await sb.rpc('admin_dupr_party_test', { p_session_id: adminSelectedSession.value.session_id });
+        const { data, error } = await sb.rpc('admin_seat_party_test', { p_session_id: adminSelectedSession.value.session_id });
         if (!error) adminRoster.value = data || [];
         await loadAdminWaitlist(adminSelectedSession.value.session_id);
       }
@@ -4150,7 +4179,7 @@
       });
 
       return {
-        categoryText, isDuprSession, closedReason, headerSession, openSheetCount,
+        categoryText, isDuprSession, closedReason, headerSession, openSheetCount, sessionWaitlistFailed, adminWaitlistFailed, loadSessionWaitlist, loadAdminWaitlist,
         booting, user, profile, activeTab, subView, toast,
         publicSessions, publicSessionsHasMore, sessionsLoading, filteredPublicSessions, expandedPublicRoster, SESSION_PLACEHOLDER_IMAGE,
         selectedSession, publicRoster, rosterLoading, canBookSelectedSession,
