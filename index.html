@@ -390,7 +390,7 @@
             <div class="p-5">
               <div class="flex justify-between items-end mb-2">
                 <div>
-                  <div class="text-meta text-muted flex flex-wrap items-center gap-x-3 gap-y-1"><span>{{ selectedSession.status === 'open' ? (selectedSession.remaining_spots > 0 ? `剩 ${selectedSession.remaining_spots} 個名額` : '已額滿') : '最終名單' }}</span><template v-if="selectedSession.status === 'open' && Number(selectedSession.beginner_capacity) > 0"><span>新手名額剩 {{ selectedSession.beginner_remaining }} 位</span></template></div>
+                  <div class="text-meta text-muted flex flex-wrap items-center gap-x-3 gap-y-1"><span>{{ selectedSession.status === 'open' ? (selectedSession.remaining_spots > 0 ? `剩 ${selectedSession.remaining_spots} 個名額` : '已額滿') : '最終名單' }}</span></div>
                 </div>
                 <div class="font-bold text-lead">{{ selectedSession.registered_count }} / {{ selectedSession.capacity }}</div>
               </div>
@@ -700,7 +700,7 @@
 
                 <div class="mt-4">
                   <div class="flex justify-between items-start gap-3 data-text mb-2">
-                    <div class="text-muted flex flex-wrap items-center gap-x-3 gap-y-1"><span>{{ session.status === 'open' ? (session.remaining_spots > 0 ? `剩 ${session.remaining_spots} 個名額` : '已額滿') : '最終名單' }}</span><template v-if="session.status === 'open' && Number(session.beginner_capacity) > 0"><span>新手名額剩 {{ session.beginner_remaining }} 位</span></template></div>
+                    <div class="text-muted flex flex-wrap items-center gap-x-3 gap-y-1"><span>{{ session.status === 'open' ? (session.remaining_spots > 0 ? `剩 ${session.remaining_spots} 個名額` : '已額滿') : '最終名單' }}</span></div>
                     <span class="font-bold shrink-0">{{ session.registered_count }} / {{ session.capacity }}</span>
                   </div>
                   <div class="w-full h-2 rounded-full bg-gray-100 overflow-hidden">
@@ -1273,14 +1273,21 @@
     <Transition name="fade">
       <div v-if="showSubstitute" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showSubstitute = false">
         <Transition name="sheet" appear>
-          <div role="dialog" aria-modal="true" class="w-full bg-white rounded-t-3xl p-5 safe-bottom shadow-float">
+          <div role="dialog" aria-modal="true" class="w-full max-h-[90dvh] overflow-y-auto bg-white rounded-t-3xl p-5 safe-bottom shadow-float">
             <div class="flex justify-between items-center"><h2 class="text-heading font-bold">更換參加者</h2><button @click="showSubstitute = false" aria-label="關閉" class="w-11 h-11 min-h-0 rounded-full bg-gray-100 flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
             <div class="flex flex-col gap-4">
               <div v-if="substituteContext === 'admin' && adminWaitlist.length" class="waitlist-line flex flex-wrap items-center gap-2">
                 <span>從候補帶入</span>
                 <button v-for="w in adminWaitlist" :key="w.player_id" @click="fillSubstituteFromWaitlist(w)" type="button" class="tag min-h-0">{{ w.nickname }}</button>
               </div>
-              <div><label class="font-bold block mb-2">新參加者暱稱</label><input v-model.trim="substituteForm.nickname" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator"></div>
+              <div>
+                <label for="replacement-nickname" class="font-bold block mb-2">新參加者暱稱</label>
+                <input id="replacement-nickname" v-model.trim="substituteForm.nickname" :placeholder="substituteContext === 'admin' ? '輸入暱稱或手機搜尋球友' : '輸入暱稱'" autocomplete="off" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator">
+                <div v-if="replacementStatus" role="status" class="mt-2 text-meta text-muted">{{ replacementStatus }}</div>
+                <div v-if="replacementResults.length" class="max-h-40 overflow-y-auto divide-y">
+                  <button v-for="p in replacementResults" :key="p.player_id" type="button" @click="fillSubstituteFromWaitlist(p)" class="block w-full px-3 py-2 text-left">{{ p.nickname }} · {{ p.phone }}</button>
+                </div>
+              </div>
               <div><label class="font-bold block mb-2">新參加者手機</label><input v-model.trim="substituteForm.phone" type="tel" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator"></div>
               <div><label class="font-bold block mb-2">備註</label><input v-model.trim="substituteForm.note" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator" placeholder="選填"></div>
               <div class="text-meta text-muted"><label class="inline-flex items-center gap-2 cursor-pointer select-none"><input v-model="substituteForm.isBeginner" type="checkbox" class="w-4 h-4 accent-indicator"><span>新手</span></label><div v-if="substituteForm.partySize > 1" class="mt-3 flex items-center justify-between gap-3"><label for="substituteForm-companions">同行新手人數</label><input id="substituteForm-companions" v-model.number="substituteForm.companionBeginners" type="number" min="0" :max="substituteForm.partySize - 1" step="1" class="w-20 h-10 rounded-lg border border-line px-3"></div></div><button @click="submitSubstitute" :disabled="substituteLoading" class="w-full rounded-xl bg-brand-500 text-on-accent font-bold py-3 disabled:opacity-50">{{ substituteLoading ? '處理中…' : '確認更換' }}</button>
@@ -1637,6 +1644,7 @@
               </div>
               <div class="session-form-pair"><div><label class="font-bold block mb-2">類型</label><input v-model.trim="sessionForm.category" class="w-full h-12 rounded-xl border border-line px-4" placeholder="一般場&新手場"><label class="mt-2 flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 h-12 cursor-pointer"><span class="font-semibold">DUPR 場次</span><input v-model="sessionForm.duprEnabled" type="checkbox" class="w-5 h-5 accent-indicator"></label></div><div><label class="font-bold block mb-2">人數上限</label><input v-model.number="sessionForm.capacity" type="number" min="1" class="w-full h-12 rounded-xl border border-line px-4"></div></div>
               <div><label for="session-beginner-capacity" class="font-bold block mb-2">新手名額上限</label><input id="session-beginner-capacity" v-model.number="sessionForm.beginnerCapacity" type="number" min="0" step="1" class="w-full h-12 rounded-xl border border-line px-4"><p class="text-meta text-muted mt-2">含在人數上限內，0 表示不開放</p></div>
+              <div v-if="sessionForm.duprEnabled"><label for="session-dupr-capacity" class="font-bold block mb-2">DUPR 名額上限</label><select id="session-dupr-capacity" v-model.number="sessionForm.duprCapacity" class="w-full h-12 rounded-xl border border-line bg-white px-4"><option v-for="n in Math.max(2, sessionForm.duprCapacity / 8 + 1)" :key="n" :value="n * 8">{{ n * 8 }} 人</option></select></div>
 <div class="session-form-pair"><div><label class="font-bold block mb-2">單次費用</label><input v-model.number="sessionForm.price" :disabled="sessionForm.lockPricing" type="number" min="0" class="w-full h-12 rounded-xl border border-line px-4 disabled:bg-gray-100 disabled:text-muted"></div><div><label class="font-bold block mb-2">套票扣次</label><input v-model.number="sessionForm.units" :disabled="sessionForm.lockPricing" type="number" min="0" class="w-full h-12 rounded-xl border border-line px-4 disabled:bg-gray-100 disabled:text-muted"></div></div>
               <div v-if="sessionForm.lockPricing" class="text-meta text-muted -mt-2">已有報名紀錄，價格與套票扣次不可直接修改。</div>
               <div>
@@ -1889,7 +1897,7 @@
       const settledNoteSaving = ref(false);
       const settledNoteDraft = ref('');
       const sessionForm = ref({
-        id: null, start: '', end: '', venue: '', venueUrl: 'https://maps.app.goo.gl/vpjVaUuDfBKvP3Vi7', category: '一般場&新手場', capacity: 8, beginnerCapacity: 8,
+        id: null, start: '', end: '', venue: '', venueUrl: 'https://maps.app.goo.gl/vpjVaUuDfBKvP3Vi7', category: '一般場&新手場', capacity: 8, beginnerCapacity: 8, duprCapacity: 8,
         price: 420, units: 1, registrationDeadline: '',
         publicNote: '', internalNote: '', photoPath: '', originalPhotoPath: '', lockPricing: false
       });
@@ -2001,7 +2009,37 @@
           promotingWaitlist.value = false;
         }
       }
+      const pickedReplacement = ref(null);
+      const replacementResults = ref([]);
+      const replacementStatus = ref('');
+      watch(() => [substituteForm.value.nickname, showSubstitute.value, substituteContext.value, pickedReplacement.value], ([query, open, context, picked], _, onCleanup) => {
+        replacementResults.value = [];
+        replacementStatus.value = '';
+        if (!open || context !== 'admin') return;
+        if (picked) {
+          if (query === picked.nickname) return;
+          if (substituteForm.value.phone === picked.phone) substituteForm.value.phone = '';
+          pickedReplacement.value = null;
+          return;
+        }
+        if (query.length < 2) return;
+        let current = true;
+        replacementStatus.value = '搜尋中…';
+        const timer = setTimeout(async () => {
+          try {
+            const { data, error } = await sb.rpc('search_admin_players', { p_search: query, p_limit: 12, p_offset: 0 });
+            if (!current) return;
+            if (error) throw error;
+            replacementResults.value = data || [];
+            replacementStatus.value = replacementResults.value.length ? '' : '找不到符合的球友';
+          } catch {
+            if (current) replacementStatus.value = '搜尋失敗，請重新輸入或手動填寫';
+          }
+        }, 250);
+        onCleanup(() => { current = false; clearTimeout(timer); });
+      });
       function fillSubstituteFromWaitlist(w) {
+        pickedReplacement.value = w;
         substituteForm.value.nickname = w.nickname;
         substituteForm.value.phone = w.phone;
       }
@@ -3251,6 +3289,7 @@
       }
 
       function openAdminSubstitute(row) {
+        pickedReplacement.value = null;
         substituteContext.value = 'admin';
         substituteTarget.value = row;
         substituteForm.value = { nickname: '', phone: '', note: '', isBeginner: false, companionBeginners: Number(row.companion_beginner_count || 0), partySize: Number(row.party_size || 1) };
@@ -3837,7 +3876,7 @@
           venueUrl: 'https://maps.app.goo.gl/vpjVaUuDfBKvP3Vi7',
           category: '一般場&新手場',
           capacity: 20,
-          beginnerCapacity: 8,
+          beginnerCapacity: 8, duprCapacity: 8,
           price: 420,
           units: 1,
           registrationDeadline: shiftLocalDateTimeInput(defaultStart, -1),
@@ -3871,6 +3910,7 @@
           category: categoryText(session.category) || '一般場&新手場',
           capacity: Number(session.capacity || 8),
           beginnerCapacity: Number(session.beginner_capacity ?? 8),
+          duprCapacity: Number(session.dupr_capacity ?? 8),
           price: Number(session.default_price || 0),
           units: Number(session.default_package_units || 0),
           registrationDeadline: toTaipeiInput(session.registration_deadline),
@@ -3925,6 +3965,7 @@
         try {
           if (!sessionForm.value.start || !sessionForm.value.end || !sessionForm.value.venue) throw new Error('開始、結束時間與場地為必填');
           if (!Number.isInteger(Number(sessionForm.value.beginnerCapacity)) || Number(sessionForm.value.beginnerCapacity) < 0) throw new Error('新手名額上限必須為 0 或正整數');
+          if (!Number.isInteger(sessionForm.value.duprCapacity) || sessionForm.value.duprCapacity < 8 || sessionForm.value.duprCapacity % 8 !== 0) throw new Error('DUPR 名額上限必須為 8 的正整數倍');
           const startAt = new Date(sessionForm.value.start);
           const endAt = new Date(sessionForm.value.end);
           if (Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime()) || endAt <= startAt) throw new Error('結束時間必須晚於開始時間');
@@ -3960,7 +4001,8 @@
             }
 
             if (editedId) {
-              const { error } = await sb.rpc('update_dupr_session_test', {
+              const { error } = await sb.rpc('update_dupr_session_capacity_test', {
+                p_dupr_capacity: sessionForm.value.duprCapacity,
                 p_dupr_enabled: Boolean(sessionForm.value.duprEnabled),
                 p_session_id: editedId,
                 p_start_at: values.start,
@@ -3987,6 +4029,7 @@
                 venue_url: values.venueUrl,
                 category: values.category,
                 dupr_enabled_test: Boolean(sessionForm.value.duprEnabled),
+                dupr_capacity_test: sessionForm.value.duprCapacity,
                 capacity: values.capacity,
                 beginner_capacity: values.beginnerCapacity,
                 default_price: values.price,
@@ -4197,6 +4240,7 @@
         myBookingsHasMore, myFinanceHasMore,
         closeProfile, showProfile, profileLoading, profileRemittanceReady, profileError, profileForm, ownPhoneEdit, ownPhoneLoading, ownPhoneError, ownPhoneForm,
         ownPasswordEdit, ownPasswordLoading, ownPasswordError, ownPasswordForm,
+        replacementResults, replacementStatus,
         showSubstitute, substituteLoading, substituteForm, substituteContext,
         toggleSlot, seatBeginners, seatStripVisible, toggleSeatBeginner, setDupr, adminMode, adminSessions, adminSessionsHasMore, adminSelectedSession, adminRoster, adminRosterLoading, adminRosterParticipantCount,
         adminActionLoading, adminFinance, adminFinanceHasMore, financeFilter,
