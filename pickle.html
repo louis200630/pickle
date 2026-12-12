@@ -348,6 +348,7 @@
           </button>
         </div>
       </div>
+      <p class="text-center bg-orange-50 text-orange-900 py-1 font-semibold">測試頁 · 操作會更新正式報名資料</p>
     </header>
 
     <!-- Main content -->
@@ -475,6 +476,26 @@
               <status-pill class="self-start" :s="sessionDbState(adminSelectedSession.status)"></status-pill>
             </div>
 
+            <div class="mt-4 border-y border-line">
+              <button type="button" :aria-expanded="eventsOpen" @click="eventsOpen = !eventsOpen; if (eventsOpen) fetchEvents()" class="flex w-full justify-between items-center py-3 font-bold">
+                <span>場次異動紀錄</span><span class="text-muted">{{ eventsOpen ? '收合 −' : '最近 10 筆 ＋' }}</span>
+              </button>
+              <div v-if="eventsOpen" class="pb-3">
+                <div class="flex items-center justify-between gap-2 text-muted">
+                  <span>僅記錄新版測試頁操作 · 台灣時間</span>
+                  <button class="font-bold shrink-0" :disabled="eventsBusy" @click="fetchEvents()">重新整理</button>
+                </div>
+                <ol class="divide-y divide-gray-100">
+                  <li class="py-3 break-words" v-for="item in eventsList" :key="item.id">
+                    <div class="flex justify-between gap-2 flex-wrap"><strong>{{ item.action }}</strong><time class="text-muted">{{ eventTime(item.happened_at) }}</time></div>
+                    <div class="my-1">{{ eventSummary(item) }}</div>
+                    <div class="text-muted">操作人　{{ item.operator_name }}{{ item.admin_action ? '（管理員）' : '' }}</div>
+                  </li>
+                </ol>
+                <p role="status" class="py-3 text-muted" v-if="eventsBusy || eventsError || !eventsList.length">{{ eventsBusy ? '載入中…' : eventsError || '尚無測試頁異動紀錄' }}</p>
+                <button v-if="eventsMore && !eventsBusy" class="w-full rounded-xl bg-gray-100 font-bold" @click="fetchEvents(true)">顯示更早紀錄</button>
+              </div>
+            </div>
             <div class="mt-5 grid grid-cols-3 gap-2">
               <div class="rounded-2xl bg-gray-50 p-3 text-center">
                 <div class="text-meta text-muted">報名</div>
@@ -763,12 +784,18 @@
                       <div class="font-bold text-title mt-1">{{ formatDateShort(row.start_at) }}</div>
                       <div class="text-body font-semibold mt-1">{{ formatTimeRange(row.start_at, row.end_at) }}</div>
                     </div>
-                    <status-pill :s="payState(row.payment_status === 'confirmed', row.booking_status === 'cancelled')"></status-pill>
+                    <span v-if="row.transferred" class="rounded-lg bg-gray-100 px-3 py-2 text-muted font-bold">已轉讓</span>
+                    <status-pill v-else :s="payState(row.payment_status === 'confirmed', row.booking_status === 'cancelled')"></status-pill>
                   </div>
                   <div class="data-text text-muted mt-3 flex items-center gap-2">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
                     <span>{{ categoryText(row.category) }}</span>
                   </div>
+                  <div v-if="row.transferred" class="mt-4 rounded-xl bg-gray-100 text-muted px-4 py-3 break-words">
+                    <strong>已轉讓給 {{ row.participant_nickname }}</strong>
+                    <p class="mt-1">此筆僅供查閱，後續由新參加者管理。</p>
+                  </div>
+                  <template v-else>
                   <div v-if="!row.is_my_participation" class="mt-2 data-text text-muted">參加者：{{ row.participant_nickname }}</div>
                   <seat-strip v-if="seatStripVisible(row, row.dupr_enabled)" class="mt-3" :seats="Number(row.party_size || 1)" :first-label="row.participant_nickname || '本人'"
                     :beginners="seatBeginners(row)" :dupr-slots="row.dupr_slots || []" :show-dupr="Boolean(row.dupr_enabled)"
@@ -790,20 +817,22 @@
 </div></div>
                   <div v-if="row.can_manage && row.standard_payment && Date.now() < Date.parse(row.edit_until)" class="mt-4 border-t border-line pt-4">
                     <div class="flex items-center justify-between gap-2 font-bold">
-                      <span>報名人數 {{ row.party_size }} 位</span>
+                      <span>共 {{ row.party_size }} 位（含同行 {{ row.party_size - 1 }} 位）</span>
                       <button v-if="!row.resizing" @click="row.draftSize = row.party_size; row.resizeError = ''; row.resizing = true" :disabled="row.duprSaving || row.beginnerSaving" class="px-4 rounded-xl bg-gray-100">調整人數</button>
                     </div>
                     <div v-if="row.resizing" class="mt-3 rounded-2xl bg-gray-50 p-4">
                       <div class="flex items-center justify-between">
-                        <span class="font-semibold">同行 {{ row.draftSize - 1 }} 位</span>
+                        <span class="font-semibold">同行人數</span>
                         <div class="flex gap-2 items-center">
                           <button aria-label="減少一人" :disabled="row.resizeBusy || row.draftSize <= 1" @click="row.draftSize--" class="w-11 bg-white border border-line rounded-xl text-title disabled:opacity-40">−</button>
-                          <strong class="text-title text-center w-7">{{ row.draftSize }}</strong>
+                          <strong class="text-title text-center w-7">{{ row.draftSize - 1 }}</strong>
                           <button aria-label="增加一人" :disabled="row.resizeBusy || row.draftSize >= row.party_limit" @click="row.draftSize++" class="w-11 bg-white border border-line rounded-xl text-title disabled:opacity-40">＋</button>
                         </div>
                       </div>
-                      <div class="mt-3 font-semibold">調整後共 {{ row.draftSize }} 位 · {{ partyCost(row) }}</div>
-                      <p v-if="row.draftSize < row.party_size" class="mt-2 text-meta text-muted">從最後一位同行者開始移除，該席的新手與 DUPR 勾選會一併移除。</p>
+                      <p v-if="row.waiting || row.party_limit <= row.party_size" class="mt-2 text-muted">{{ row.waiting ? '已有候補，無法增加同行人數。' : '已達人數上限，無法再增加。' }}</p>
+                      <div class="mt-3 text-muted">原本 {{ row.party_size }} 位 · {{ partyCost(row, row.party_size) }}</div>
+                      <div class="mt-1 font-bold">調整後 {{ row.draftSize }} 位 · {{ partyCost(row) }}</div>
+                      <p v-if="row.draftSize < row.party_size" class="mt-2 text-meta text-muted">將移除同行第 {{ row.draftSize }}{{ row.party_size - 1 > row.draftSize ? " 至 " + (row.party_size - 1) : "" }} 位及其新手、DUPR 設定。</p>
                       <p v-if="row.resizeError" role="alert" class="mt-2 text-red-600">{{ row.resizeError }}</p>
                       <div class="flex gap-2 mt-4">
                         <button :disabled="row.resizeBusy" @click="row.resizing = false" class="flex-1 rounded-xl border border-line bg-white font-bold">取消</button>
@@ -815,6 +844,7 @@
                     <button @click="openSubstitute(row)" class="flex-1 rounded-xl border border-line font-bold py-3">更換參加者</button>
                     <button @click="cancelMyBooking(row)" class="flex-1 rounded-xl border border-red-200 text-red-600 font-bold py-3">取消報名</button>
                   </div>
+                  </template>
                 </article>
                 <div v-if="myBookings.length === 0" class="desktop-grid-full rounded-3xl border border-dashed border-gray-300 bg-white p-10 text-center text-muted">沒有報名紀錄</div>
                 <button v-if="myBookingsHasMore" @click="loadMoreBookings" class="desktop-grid-full w-full rounded-xl border border-line bg-white font-bold py-3">更多歷史紀錄</button>
@@ -1304,6 +1334,7 @@
                 <button v-for="w in adminWaitlist" :key="w.player_id" @click="fillSubstituteFromWaitlist(w)" type="button" class="tag min-h-0">{{ w.nickname }}</button>
               </div>
               <div>
+                <p class="mb-3 rounded-xl bg-gray-50 p-3 text-muted">更換後，測試頁將由新參加者管理報名，原報名者只能查閱轉讓紀錄。</p>
                 <label for="replacement-nickname" class="font-bold block mb-2">新參加者暱稱</label>
                 <input id="replacement-nickname" v-model.trim="substituteForm.nickname" :placeholder="substituteContext === 'admin' ? '輸入暱稱或手機搜尋球友' : '輸入暱稱'" autocomplete="off" class="w-full h-12 rounded-xl border border-line px-4 outline-none focus:border-indicator">
                 <div v-if="replacementStatus" role="status" class="mt-2 text-meta text-muted">{{ replacementStatus }}</div>
@@ -2006,7 +2037,7 @@
       async function leaveWaitlist(sessionId, playerId, fromAdmin = false, nickname = '') {
         const verb = fromAdmin ? '移除' : '取消';
         if (!confirm(nickname ? `${verb} ${nickname} 的候補？` : `${verb}候補？`)) return;
-        const { error } = await sb.rpc('leave_waitlist_test', { p_session_id: sessionId, p_player_id: playerId });
+        const { error } = await sb.rpc('preview_leave_waitlist_test', { p_session_id: sessionId, p_player_id: playerId });
         if (error) { showToast(friendlyError(error)); return; }
         if (fromAdmin) await loadAdminWaitlist(sessionId);
         else await loadSessionWaitlist(sessionId);
@@ -2022,7 +2053,7 @@
         if (promotingWaitlist.value || !adminSelectedSession.value) return;
         promotingWaitlist.value = true;
         try {
-          const { error } = await sb.rpc('promote_with_seats_test', { p_session_id: adminSelectedSession.value.session_id, p_player_id: w.player_id });
+          const { error } = await sb.rpc('preview_promote_with_seats_test', { p_session_id: adminSelectedSession.value.session_id, p_player_id: w.player_id });
           if (error) throw error;
           await Promise.all([refreshAdminDetail(), loadPublicSessions()]);
           showToast(w.party_size > 1 ? `已將 ${w.nickname} 等 ${w.party_size} 位加入報名，付款待確認` : `已將 ${w.nickname} 加入報名，付款待確認`);
@@ -2343,7 +2374,7 @@
         }
 
         const [bookingsRes, financeRes, balanceRes] = await Promise.all([
-          sb.rpc('my_party_bookings_test', { p_limit: 30, p_offset: myBookingsOffset.value }),
+          sb.rpc('preview_my_party_bookings_test', { p_limit: 30, p_offset: myBookingsOffset.value }),
           sb.rpc('get_my_financial_history', { p_limit: 30, p_offset: myFinanceOffset.value }),
           sb.rpc('get_my_package_balance')
         ]);
@@ -2362,7 +2393,7 @@
 
       async function loadMoreBookings() {
         myBookingsOffset.value += 30;
-        const { data, error } = await sb.rpc('my_party_bookings_test', { p_limit: 30, p_offset: myBookingsOffset.value });
+        const { data, error } = await sb.rpc('preview_my_party_bookings_test', { p_limit: 30, p_offset: myBookingsOffset.value });
         if (error) { showToast(friendlyError(error)); return; }
         myBookings.value.push(...(data || []));
         myBookingsHasMore.value = (data || []).length === 30;
@@ -3149,7 +3180,7 @@
           attemptedBooking = true;
           // Books when spots remain; when full, the server puts the participant on the waitlist instead.
           // The server derives the beginner counts from these exact seats.
-          const { data: outcome, error } = await sb.rpc('book_with_seats_test', {
+          const { data: outcome, error } = await sb.rpc('preview_book_with_seats_test', {
             p_slots: bookingForm.value.duprSlots.filter(n => n <= partySize),
             p_beginner_slots: group ? seatsMarked.filter(n => n <= partySize) : (isBeginner ? [1] : []),
             p_session_id: sessionId,
@@ -3207,7 +3238,7 @@
         row.beginnerSaveError = '';
         row.beginnerSaving = true;
         try {
-          const { data, error } = await sb.rpc('edit_beginner_slot_test', {
+          const { data, error } = await sb.rpc('preview_edit_beginner_slot_test', {
             p_booking_id: row.booking_id, p_slot: n, p_selected: on,
             p_expected_player: row.dupr_player_id ?? row.player_id
           });
@@ -3237,7 +3268,7 @@
         row.dupr_slots = selected ? [...new Set([...before, slot])].sort((a, b) => a - b) : before.filter(n => n !== slot);
         row.duprSaving = true;
         try {
-          const { data, error } = await sb.rpc('edit_dupr_slot_test', {
+          const { data, error } = await sb.rpc('preview_edit_dupr_slot_test', {
             p_slot: slot, p_booking_id: row.booking_id,
             p_expected_player: row.dupr_player_id, p_selected: selected
           });
@@ -3278,7 +3309,7 @@
         const count = Number(row.companionBeginnerDraft ?? row.companion_beginner_count ?? 0);
         try {
           if (!Number.isInteger(count) || count < 0 || count >= Number(row.party_size || 1)) throw new Error('同行新手人數必須介於 0 與同行人數之間');
-          const { error } = await sb.rpc('update_booking_beginners', {
+          const { error } = await sb.rpc('preview_update_booking_beginners', {
             p_booking_id: row.booking_id, p_is_beginner: isBeginner, p_companion_beginner_count: count
           });
           if (error) throw error;
@@ -3298,15 +3329,15 @@
 
       async function cancelMyBooking(row) {
         if (!confirm(`確定取消 ${formatDateShort(row.start_at)} 的報名嗎？`)) return;
-        const { error } = await sb.rpc('cancel_booking', { p_booking_id: row.booking_id });
+        const { error } = await sb.rpc('preview_cancel_booking', { p_booking_id: row.booking_id });
         if (error) { showToast(friendlyError(error)); return; }
         await Promise.all([loadMyData(true), loadPublicSessions()]);
         showToast('已取消報名');
       }
 
-      function partyCost(row) {
-        const covered = row.ticket_units ? Math.min(row.draftSize, -row.package_delta / row.ticket_units) : 0;
-        const cash = (row.draftSize - covered) * row.unit_price;
+      function partyCost(row, size = row.draftSize) {
+        const covered = row.ticket_units ? Math.min(size, -row.package_delta / row.ticket_units) : 0;
+        const cash = (size - covered) * row.unit_price;
         const parts = [];
         if (covered) parts.push('套票 ' + covered * row.ticket_units + ' 次');
         if (cash || !covered) parts.push('NT$ ' + money(cash));
@@ -3318,7 +3349,7 @@
         row.resizeBusy = true;
         row.resizeError = '';
         try {
-          const { error } = await sb.rpc('resize_my_party_test', {
+          const { error } = await sb.rpc('preview_resize_my_party_test', {
             p_booking_id: row.booking_id, p_size: row.draftSize, p_version: row.party_version
           });
           if (error) throw error;
@@ -3354,7 +3385,7 @@
           if (!Number.isInteger(count) || count < 0 || count >= substituteForm.value.partySize) throw new Error('同行新手人數必須介於 0 與同行人數之間');
           const phone = normalizePhone(substituteForm.value.phone);
           if (!substituteForm.value.nickname) throw new Error('請輸入新參加者暱稱');
-          const { error } = await sb.rpc('change_participant_with_beginners', {
+          const { error } = await sb.rpc('preview_change_participant_with_beginners', {
             p_booking_id: substituteTarget.value.booking_id,
             p_phone: phone,
             p_nickname: substituteForm.value.nickname,
@@ -3443,7 +3474,7 @@
         row.partySaveError = '';
         row.partySaving = true;
         try {
-          const { error } = await sb.rpc('admin_update_booking_party_size_test', {
+          const { error } = await sb.rpc('preview_admin_update_booking_party_size_test', {
             p_booking_id: row.booking_id,
             p_party_size: size,
             p_is_beginner: beginner,
@@ -3475,7 +3506,7 @@
 
         adminActionLoading.value = true;
         try {
-          const { error } = await sb.rpc('cancel_booking', { p_booking_id: row.booking_id });
+          const { error } = await sb.rpc('preview_cancel_booking', { p_booking_id: row.booking_id });
           if (error) throw error;
           await Promise.all([refreshAdminDetail(), loadPublicSessions(), loadMyData(true)]);
           showToast(confirmed ? '報名已取消，原收款歷史已保留' : '報名已取消');
@@ -3680,7 +3711,45 @@
         }
       }
 
+      const eventsList = ref([]), eventsOpen = ref(false), eventsBusy = ref(false), eventsMore = ref(false), eventsError = ref('');
+      let eventsRequest = 0;
+      const eventTime = value => new Date(value).toLocaleString('zh-TW', {timeZone:'Asia/Taipei', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
+      function eventSummary(item) {
+        const before = item.before_state, after = item.after_state;
+        const label = x => {
+          const fields = [x.name, x.size + ' 位'];
+          if (x.status === 'waiting') fields.push('候補');
+          else if (x.status === 'cancelled') return '已取消';
+          if (x.tickets) fields.push('套票 ' + x.tickets + ' 次');
+          if (x.cash) fields.push('NT$ ' + money(x.cash));
+          if (x.beginners?.length) fields.push('新手席 ' + x.beginners.join('、'));
+          if (x.dupr?.length) fields.push('DUPR 席 ' + x.dupr.join('、'));
+          return fields.join(' · ');
+        };
+        return [before, after].filter(Boolean).map(label).join(' → ');
+      }
+      async function fetchEvents(more=false) {
+        const id = adminSelectedSession.value?.session_id;
+        if (!id || !eventsOpen.value) return;
+        const request = ++eventsRequest;
+        eventsBusy.value = true;
+        eventsError.value = '';
+        try {
+          const { data, error } = await sb.rpc('preview_party_history', {p_session_id:id, p_before:more ? eventsList.value.at(-1)?.id : null});
+          if (request !== eventsRequest) return;
+          if (error) throw error;
+          eventsMore.value = data.length > 10;
+          eventsList.value = [...(more ? eventsList.value : []), ...data.slice(0,10)];
+        } catch(e) {
+          if (request === eventsRequest) eventsError.value = friendlyError(e);
+        } finally {
+          if (request === eventsRequest) eventsBusy.value = false;
+        }
+      }
       async function openAdminSession(session) {
+        ++eventsRequest;
+        eventsOpen.value = eventsBusy.value = eventsMore.value = false;
+        eventsList.value = [];
         adminRoster.value = [];
         adminSelectedSession.value = session;
         settledNoteEditing.value = false;
@@ -3697,6 +3766,7 @@
       }
 
       async function refreshAdminDetail() {
+        if (eventsOpen.value) fetchEvents();
         if (!adminSelectedSession.value) return;
         await loadAdminSessions();
         const updated = adminSessions.value.find(s => s.session_id === adminSelectedSession.value.session_id);
@@ -4287,6 +4357,7 @@
         showPaymentQr, paymentQrLoading, paymentQrError, paymentQrUrl, paymentQrFilename, openPaymentQr, closePaymentQr,
         showAuth, authMode, authLoading, authError, authForm, showPassword,
         showBooking, bookingLoading, bookingAvailabilityLoading, bookingError, bookingForm,
+        eventsOpen, eventsBusy, eventsMore, eventsList, eventsError, eventTime, eventSummary, fetchEvents,
         recordsMode, recordsLoading, myBookings, myFinance, packageBalance,
         myBookingsHasMore, myFinanceHasMore,
         closeProfile, showProfile, profileLoading, profileRemittanceReady, profileError, profileForm, ownPhoneEdit, ownPhoneLoading, ownPhoneError, ownPhoneForm,
