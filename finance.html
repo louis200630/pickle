@@ -4,8 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#166534">
-<title>財務管理｜匹克球球敘</title>
+<meta name="theme-color" content="#F97316">
+<title>財務中心｜Court Frost</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -75,14 +75,47 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
 .sheet .revenue-lines b{white-space:normal;text-align:right}
 .sheet .formgrid>*{min-width:0}
 @media(max-width:380px){.sheet .formgrid{grid-template-columns:1fr}.sheet .field{margin:9px 0}}
+/* Court Frost Finance · editorial, orange accents, readable figures */
+:root{--brand:#F97316;--primary:#C2410C;--dark:#292524;--mid:#9A3412;--pale:#FFF7ED;--mint:#FFEDD5;--border:#E7E5E4;--bg:#FAF9F7;--ink:#292524;--muted:#57534E;--shadow:none}
+html,body{font-size:16px;background:var(--bg)}.app{box-shadow:none;max-width:720px}
+::selection{background:#FED7AA;color:#292524}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.top{background:#fff;color:var(--dark);border-bottom:1px solid var(--border);border-radius:0;padding:max(env(safe-area-inset-top),20px) 20px 18px}
+.topbar{margin-top:0}.brand-name{font-size:18px;letter-spacing:-.02em;font-weight:800;color:var(--primary)}h1{font-size:28px;line-height:1.35;letter-spacing:-.03em}.topbar h1{margin-top:4px}
+button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);font-size:15px;min-height:44px;padding:9px 14px}
+.content{padding:16px 20px 30px}.muted,.white-muted,.center{font-size:15px;color:var(--muted)}h2{font-size:19px}.section-head{margin:22px 0 12px}
+.btn{font-size:16px;border-radius:12px;min-height:44px}.btn.secondary{background:#FFF1E5;color:#9A3412}.btn.outline{border-color:#D6D3D1;color:var(--primary)}.btn:focus-visible,.cardbtn:focus-visible{outline-color:var(--primary)}
+.content>.row:first-child .btn,.section-head>.btn,.filters button,.content .card .btn,.sheet .field .btn.secondary{font-size:15px!important;min-height:44px!important}
+.pill{background:#FFEDD5;color:#9A3412;font-size:14px;padding:4px 8px;white-space:normal;text-align:center}.pill.gray{background:#F5F5F4;color:#57534E}.pill.warn{background:#FEF3C7;color:#854D0E}
+.card,.formgroup{border-radius:14px;box-shadow:none}.formgroup{background:#FAFAF9}.cardtop>div{min-width:0}.venue{font-size:16px;overflow-wrap:anywhere}.date,.metrics small,.revenue-foot,.revenue-lines small,.revenue-warn,.notice,.error,.sheetlink{font-size:15px}
+.metrics{border-color:var(--border)}.metrics b{font-size:16px;overflow-wrap:anywhere}.revenue-lines{border-color:var(--border)}.revenue-lines>div{font-size:16px}.revenue-warn{color:#9A3412}
+.filters button{background:#fff;border-color:var(--border);border-radius:10px}.filters button.on{background:#FFF1E5;color:#9A3412;border-color:#FDBA74}
+.notice{background:#FFF7ED;border-color:#FED7AA;color:#9A3412}.notice.warning{background:#FFFBEB;border-color:#FDE68A;color:#854D0E}
+.sheetlink{border-color:#D6D3D1;color:var(--primary)}.field label{color:var(--ink);font-size:16px}.field input,.field select,.field textarea{background:#fff;border-color:#D6D3D1;font-size:16px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 2px #FED7AA}
+.sheet{max-width:720px;box-shadow:none}.modalback{background:#29252499}.sheetbar{border-color:var(--border)}.sheetbar button{background:#F5F5F4}.bigsum{background:var(--pale);border-radius:14px}.bigsum b{font-size:30px}
+.bottom{max-width:720px;background:#fff;border-color:var(--border);padding-top:8px}.bottom button{font-size:15px;min-height:52px;color:var(--muted)}.bottom button.on{color:var(--primary)}.bottom svg,.chev{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.spinner{border-color:#FFEDD5;border-top-color:var(--primary)}
+.overview .report-head{margin:26px 0 12px}.report-head .muted{font-variant-numeric:tabular-nums}
+.period-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#F5F5F4;border-radius:12px;padding:4px}
+.period-tabs button{border:0;background:none;color:var(--muted);font-weight:600;min-height:44px;font-size:16px;border-radius:9px}.period-tabs button.on{background:#fff;color:var(--primary);box-shadow:0 1px 3px #29252414}
+.profit-summary{padding:26px 0 20px;border-bottom:1px solid var(--border)}
+.profit-amount{font-size:clamp(36px,8vw,52px);font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--dark);line-height:1.25;margin:6px 0;overflow-wrap:anywhere}
+.negative{color:#B91C1C!important}.report-meta{font-size:15px;color:var(--muted)}
+.report-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}.report-breakdown>div{min-width:0}.report-breakdown span,.session-result span{font-size:15px;color:var(--muted);display:block}.report-breakdown b{display:block;font-size:clamp(16px,3.6vw,22px);margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dashboard-section{margin-top:26px}.dashboard-section .section-head{margin-top:0}.ledger-row,.session-line{width:100%;display:flex;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--border);text-align:left;background:#fff;padding:15px 0;color:var(--ink)}
+.ledger-row>span{flex:1;min-width:0}.ledger-row b,.session-info b{font-size:16px;font-weight:700}.ledger-row small,.session-info small{display:block;color:var(--muted);font-size:15px;margin-top:3px}.ledger-row strong{font-size:20px;tabular-nums:tabular-nums;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}.chev{color:#78716C;width:18px;height:18px}
+.ledger-note{margin:8px 0}.text-action{border:0;background:none;display:flex;align-items:center;gap:3px;color:var(--primary);font-size:15px;min-height:44px;padding:0}
+.session-date{width:49px;flex:none;text-align:left}.session-date b{display:block;font-size:31px;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--primary)}.session-date span{font-size:15px;color:var(--muted)}
+.session-info{flex:1;min-width:0;overflow-wrap:anywhere}.session-result{text-align:right;min-width:0;max-width:42%}.session-result b{display:block;font-size:18px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.empty-inline{padding:16px 0;color:var(--muted);font-size:15px}
+@media(min-width:601px){.content{padding:24px 32px 32px}.top{padding:24px 32px}.session-date{width:60px}}
+@media(max-width:380px){.content{padding-left:15px;padding-right:15px}.report-breakdown{grid-template-columns:1fr 1fr;gap:14px}.session-line{gap:8px}.session-line>.chev{display:none}.ledger-row{gap:8px}.ledger-row strong{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.spinner{animation-duration:2s}}
 </style>
 </head>
 <body>
 <div id="finance-app" v-cloak class="app">
   <header class="top">
-    <div class="kicker">PICKLE STARS · FINANCE</div>
-    <div class="topbar"><h1>球敘財務中心</h1><button v-if="loggedIn" class="ghost" @click="logout">登出</button></div>
-    <div class="white-muted" style="margin-top:8px">場次盈餘・分帳・匯款</div>
+    <div class="topbar"><div><span class="brand-name">Court Frost</span><h1>財務中心</h1></div><button v-if="loggedIn" class="ghost" @click="logout">登出</button></div>
   </header>
 
   <div v-if="booting" class="center"><div class="spinner"></div>正在確認管理員身分…</div>
@@ -99,34 +132,58 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
   </div>
 
   <main v-else class="content">
-    <div class="row between"><span class="muted">{{updatedAt?'最近讀取：'+updatedAt:'讀取財務資料'}}</span><button class="btn secondary" style="min-height:35px;padding:8px 11px;font-size:12px" :disabled="working" @click="tab==='independent'?loadIndependent():load()">↻ 重新整理</button></div>
+    <div class="row between"><span class="muted">{{updatedAt?'最近讀取：'+updatedAt:'讀取財務資料'}}</span><button class="btn secondary" style="min-height:35px;padding:8px 11px;font-size:12px" :disabled="working || loading || independentLoading" @click="refreshCurrent()">重新整理</button></div>
     <div v-if="error" class="error">{{error}}</div>
     <div v-if="loading" class="center"><div class="spinner"></div>從 Google Sheets 取得財務資料…</div>
     <template v-else>
-      <div v-if="tab==='overview'">
-        <div class="section-head"><h2>財務總覽</h2><span class="pill">Google Sheets 同步</span></div>
-        <div class="grid">
-          <div class="kpi accent"><div class="label">待匯團主結算款</div><div class="amount">{{money(totals.due)}}</div><div class="hint">不含套票原款</div></div>
-          <div class="kpi"><div class="label">已結算盈餘</div><div class="amount">{{money(totals.profit)}}</div><div class="hint">不含暫估場次</div></div>
-          <div class="kpi"><div class="label">已支付結算款</div><div class="amount">{{money(totals.paid)}}</div><div class="hint">不含預先轉交款及套票原款</div></div>
-          <div class="kpi"><div class="label">已結算營收</div><div class="amount">{{money(totals.revenue)}}</div><div class="hint">含已使用套票認列</div></div>
+      <div v-if="tab==='overview'" class="overview">
+        <div class="section-head report-head"><h2>財務總覽</h2><span class="muted">{{reportRangeLabel}}</span></div>
+        <div class="period-tabs" role="group" aria-label="統計區間">
+          <button v-for="p in periodOptions" :key="p.value" type="button" :class="{on:reportPeriod===p.value}" :aria-pressed="reportPeriod===p.value" @click="reportPeriod=p.value">{{p.label}}</button>
         </div>
-        <div v-if="items.some(s=>s.status==='settled' && (!s.breakdown_ready || s.income_difference!==0))" class="notice warning">{{items.filter(s=>s.status==='settled' && (!s.breakdown_ready || s.income_difference!==0)).length}} 場待同步或核對，尚未列入總覽。</div>
-        <div v-if="sheetFresh && previewLogReady && (anomalyRows.length||zeroPendingRows.length)" class="formgroup">
-          <div class="row between"><b>待處理帳務（測試）</b><button type="button" class="btn secondary" style="min-height:36px" @click="transferFilter=anomalyRows.length?'issue':'pending';tab='transfers'">查看</button></div>
-          <p v-if="anomalyRows.length" class="revenue-warn">{{anomalyRows.length}} 場異常</p>
-          <p v-if="zeroPendingRows.length" class="muted">{{zeroPendingRows.length}} 場零元待確認</p>
+        <section class="profit-summary" aria-label="球敘盈餘">
+          <div class="muted">球敘總盈餘</div>
+          <div class="profit-amount" :class="{negative:reportStats.profit<0}">{{sheetFresh?money(reportStats.profit):'—'}}</div>
+          <div class="report-meta">{{sheetFresh?'已核對 '+reportStats.count+' 場':'尚未取得最新資料'}}</div>
+          <div class="report-breakdown">
+            <div><span>營收</span><b>{{sheetFresh?money(reportStats.revenue):'—'}}</b></div>
+            <div><span>成本</span><b>{{sheetFresh?money(reportStats.cost):'—'}}</b></div>
+            <div><span>平均場次盈餘</span><b>{{sheetFresh&&reportStats.count?money(reportStats.profit/reportStats.count):'—'}}</b></div>
+          </div>
+        </section>
+        <div v-if="sheetFresh && (reportStats.excluded || reportUndated)" class="notice warning">
+          <span v-if="reportStats.excluded">{{reportStats.excluded}} 場待同步或核對，未列入本期。 </span><span v-if="reportUndated">{{reportUndated}} 場日期不明，未列入期間統計。</span>
         </div>
-        <div v-if="independentLoaded" class="notice">待轉交套票原款：<b>{{money(pendingPassTotal)}}</b>。<span v-if="unknownPassCount" style="color:#9a3412">另有 {{unknownPassCount}} 筆待確認收款人（未計入）。</span></div>
-        <div v-else class="notice warning">套票狀態未讀取，請至收款紀錄重新整理。</div>
-        <div class="section-head"><h2>最近場次</h2><button class="btn secondary" style="font-size:12px;min-height:35px;padding:7px 12px" @click="tab='sessions'">查看全部</button></div>
-        <div v-if="!items.length" class="center">還沒有場次帳務資料。</div>
-        <div class="card" v-for="s in items.slice(0,4)" :key="'o'+s.row"><button class="cardbtn" @click="open(s)">
-          <div class="cardtop"><div><div class="date">{{s.date}}</div><div class="venue">{{s.venue}}</div></div><span class="pill" :class="{warn:s.status!=='settled'}">{{s.status==='settled'?'已結算':'暫估／未結算'}}</span></div>
-          <div class="metrics"><div><small>活動收入</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.system_income+s.manual_income)}}</b></div><div><small>盈餘</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.profit)}}</b></div><div><small>尚待匯</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.due)}}</b></div></div>
-          <div v-if="s.breakdown_ready" class="revenue-foot">現金 {{money(s.cash_income)}} · 季票 {{s.season_units}} 次 {{money(s.season_income)}} · 月票 {{s.monthly_units}} 次 {{money(s.monthly_income)}}</div>
-        </button></div>
-        <div class="notice">僅正式結算場次列入應付款。</div>
+        <div v-if="sheetFresh && !reportStats.count && !reportStats.excluded" class="empty-inline">本期尚無已核對場次。</div>
+        <section class="dashboard-section" aria-label="待處理款項">
+          <div class="section-head"><h2>待處理款項</h2><span class="muted">全部期間</span></div>
+          <button type="button" class="ledger-row" @click="transferFilter='all';tab='transfers'">
+            <span><b>待匯團主</b><small>正式帳務</small></span><strong>{{sheetFresh?money(overallDue.amount):'—'}}</strong><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <p v-if="sheetFresh && overallDue.excluded" class="revenue-warn ledger-note">{{overallDue.excluded}} 場應付款尚未核對，未列入。</p>
+          <button type="button" class="ledger-row" @click="tab='independent';loadIndependent()">
+            <span><b>待轉交套票</b><small>不計入場次盈餘</small></span><strong>{{independentLoaded&&!independentLoading?money(pendingPassTotal):'—'}}</strong><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <p v-if="independentLoaded && unknownPassCount" class="revenue-warn ledger-note">{{unknownPassCount}} 筆套票待確認收款人。</p>
+          <p v-if="!independentLoaded && !independentLoading" class="revenue-warn ledger-note">套票款項待同步。</p>
+          <button type="button" class="ledger-row" @click="transferFilter='issue';tab='transfers'">
+            <span><b>異常待處理</b><small>測試結清檢查</small></span><strong :class="{negative:anomalyRows.length>0}">{{sheetFresh&&previewLogReady?anomalyRows.length+' 場':'—'}}</strong><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button type="button" v-if="sheetFresh&&previewLogReady&&zeroPendingRows.length" class="ledger-row" @click="transferFilter='pending';tab='transfers'">
+            <span><b>零元待確認</b></span><strong>{{zeroPendingRows.length}} 場</strong><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </section>
+        <section class="dashboard-section">
+          <div class="section-head"><h2>本期場次</h2><button type="button" class="text-action" @click="filter='settled';tab='sessions'">所有場次 <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
+          <p v-if="!sheetFresh" class="empty-inline">請重新整理場次資料。</p>
+          <p v-else-if="!reportRows.length" class="empty-inline">本期沒有已結算場次。</p>
+          <button v-else v-for="s in reportRows.slice(0,5)" :key="'o'+s.session_id" type="button" class="session-line" @click="open(s)">
+            <div class="session-date"><b>{{reportDateParts(s.date).day}}</b><span>{{reportDateParts(s.date).month}} 月</span></div>
+            <div class="session-info"><b>{{s.venue}}</b><small>{{reportRowValid(s)?'營收 '+money(Number(s.system_income)+Number(s.manual_income)):'待同步或核對'}}</small></div>
+            <div class="session-result"><span>盈餘</span><b :class="{negative:reportRowValid(s)&&Number(s.profit)<0}">{{reportRowValid(s)?money(s.profit):'—'}}</b></div>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </section>
       </div>
       <div v-if="tab==='sessions' || tab==='transfers'">
         <div class="section-head"><h2>{{tab==='sessions'?'場次帳務':'團主匯款對帳'}}</h2><span class="pill">{{filtered.length}} 場</span></div>
@@ -161,8 +218,8 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
         </div>
       </div>
       <div v-if="tab==='independent'">
-        <div class="section-head"><h2>獨立收款紀錄</h2><button class="btn" style="min-height:38px;padding:8px 14px;font-size:12px" @click="newIndependent">＋ 新增紀錄</button></div>
-        <div class="notice">僅系統購票的待轉交款列入合計；手動紀錄不計入。</div>
+        <div class="section-head"><h2>收支紀錄</h2><button class="btn" style="min-height:38px;padding:8px 14px;font-size:12px" @click="newIndependent">＋ 新增紀錄</button></div>
+        <p class="muted">套票原款與獨立收款，不重複計入場次營收。</p>
         <div class="formgroup"><div class="row between"><b>待轉交套票原款</b><b>{{independentLoaded?money(pendingPassTotal):'尚未讀取'}}</b></div><p v-if="unknownPassCount" class="revenue-warn">{{unknownPassCount}} 筆待確認收款人（未計入）。</p></div>
         <div v-if="independentError" class="error">{{independentError}}<div class="muted" style="margin-top:7px">轉交功能需 Apps Script v8 或以上。</div></div>
         <div v-if="independentLoading" class="center"><div class="spinner"></div>讀取獨立收款紀錄…</div>
@@ -189,10 +246,10 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
     </template>
   </main>
   <nav v-if="loggedIn" class="bottom" aria-label="財務導覽">
-    <button :class="{on:tab==='overview'}" @click="tab='overview'"><span class="symbol">▦</span>總覽</button>
-    <button :class="{on:tab==='sessions'}" @click="tab='sessions'"><span class="symbol">▤</span>場次</button>
-    <button :class="{on:tab==='transfers'}" @click="tab='transfers'"><span class="symbol">⇄</span>匯款</button>
-    <button :class="{on:tab==='independent'}" @click="tab='independent';loadIndependent()"><span class="symbol">▣</span>收款紀錄</button>
+    <button :class="{on:tab==='overview'}" :aria-current="tab==='overview'?'page':null" @click="tab='overview'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>總覽</button>
+    <button :class="{on:tab==='sessions'}" :aria-current="tab==='sessions'?'page':null" @click="tab='sessions'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 15h3"/></svg>場次</button>
+    <button :class="{on:tab==='transfers'}" :aria-current="tab==='transfers'?'page':null" @click="tab='transfers'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>匯款</button>
+    <button :class="{on:tab==='independent'}" :aria-current="tab==='independent'?'page':null" @click="tab='independent';loadIndependent()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-5 5h2"/></svg>收支</button>
   </nav>
 
   <div v-if="editing" class="modalback" @click.self="editing=null">
@@ -509,7 +566,36 @@ const pendingPassTotal=computed(()=>independentItems.value.filter(x=>x.origin===
 const unknownPassCount=computed(()=>independentItems.value.filter(x=>x.origin==='system'&&!x.transfer_status).length);
 const transferLabel=s=>({pending:'待轉交',transferred:'已轉交團主',direct:'團主直接收款'})[s]||'尚未確認';
 const filtered=computed(()=>items.value.filter(s=>tab.value==='transfers'?((s.status==='settled'||stateFor(s).type==='issue')&&(transferFilter.value==='all'||stateFor(s).type===transferFilter.value)):filter.value==='all'?true:filter.value==='settled'?s.status==='settled':s.status!=='settled'));
-const totals=computed(()=>items.value.filter(s=>s.status==='settled' && s.breakdown_ready && s.income_difference===0).reduce((a,s)=>{a.due+=Number(s.due||0);a.profit+=Number(s.profit||0);a.paid+=Number(s.paid_organizer||0);a.revenue+=Number(s.system_income||0)+Number(s.manual_income||0);return a;},{due:0,profit:0,paid:0,revenue:0}));
+const reportPeriod=ref('month'),reportAsOf=ref('');
+const periodOptions=[{label:'本月',value:'month'},{label:'本季',value:'quarter'},{label:'本年',value:'year'},{label:'全部',value:'all'}];
+function normalizedReportDate(v){
+ const m=String(v??'').trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(!m)return null;
+ const y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]);if(y<1900||y>9999||mo<1||mo>12||d<1||d>31)return null;
+ const dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;
+ return {year:y,month:mo,day:d,key:[y,String(mo).padStart(2,'0'),String(d).padStart(2,'0')].join('-')};
+}
+function periodContains(v,period,asOf){
+ const d=normalizedReportDate(v),now=normalizedReportDate(asOf);if(!d||!now||d.key>now.key)return false;
+ if(period==='all')return true;if(d.year!==now.year)return false;
+ if(period==='year')return true;if(period==='quarter')return Math.floor((d.month-1)/3)===Math.floor((now.month-1)/3);
+ return d.month===now.month;
+}
+function reportRowValid(s){
+ return !!s&&s.status==='settled'&&s.breakdown_ready===true&&strictInteger(s.income_difference)===0&&strictInteger(s.manual_review_units??0)===0&&['system_income','manual_income','profit'].every(k=>strictInteger(s[k])!==null);
+}
+function summarizeReport(rows){
+ return rows.reduce((a,s)=>{if(!reportRowValid(s)){a.excluded++;return a;}const revenue=Number(s.system_income)+Number(s.manual_income),profit=Number(s.profit);a.count++;a.revenue+=revenue;a.profit+=profit;a.cost+=revenue-profit;return a;},{count:0,revenue:0,profit:0,cost:0,excluded:0});
+}
+function sumOverallDue(rows){
+ return rows.filter(s=>s.status==='settled').reduce((a,s)=>{const due=strictInteger(s.due);if(!reportRowValid(s)||due===null||due<0){a.excluded++;return a;}a.amount+=due;return a;},{amount:0,excluded:0});
+}
+const reportRows=computed(()=>items.value.filter(s=>s.status==='settled'&&periodContains(s.date,reportPeriod.value,reportAsOf.value)).sort((a,b)=>normalizedReportDate(b.date).key.localeCompare(normalizedReportDate(a.date).key)));
+const reportStats=computed(()=>summarizeReport(reportRows.value));
+const overallDue=computed(()=>sumOverallDue(items.value));
+const reportUndated=computed(()=>items.value.filter(s=>s.status==='settled'&&!normalizedReportDate(s.date)).length);
+const reportRangeLabel=computed(()=>{const d=normalizedReportDate(reportAsOf.value);if(!d)return '';if(reportPeriod.value==='all')return '全部期間';if(reportPeriod.value==='year')return d.year+' 年';if(reportPeriod.value==='quarter')return d.year+' 年第 '+(Math.floor((d.month-1)/3)+1)+' 季';return d.year+' 年 '+d.month+' 月';});
+const reportDateParts=v=>normalizedReportDate(v)||{month:'—',day:'—'};
+async function refreshCurrent(){if(tab.value==='independent')return loadIndependent();if(tab.value==='overview')return Promise.all([load(),loadIndependent()]);return load();}
 const hasChanges=computed(()=>KEYS.some(k=>String(draft.value[k]??'')!==String(original.value[k]??'')));
  const reconcileDiff=computed(()=>{
    if(!editing.value || draft.value.cash_collected==='' || draft.value.cash_collected===null) return null;
@@ -534,13 +620,13 @@ async function load(){
     const data=await invoke({action:'read'});
     if(Number(data.finance_version)<8){items.value=[];throw new Error('財務同步程式尚未更新至 Apps Script v8。請先部署 v8，再重新整理，以免套票抵扣與核對差額讀錯欄位。');}
     items.value=(data.items||[]).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-    updatedAt.value=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});sheetFresh.value=true;
+    updatedAt.value=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});reportAsOf.value=localToday();sheetFresh.value=true;
     await loadPreviewLog();
   }catch(e){error.value=e.message;}finally{loading.value=false;}
 }
 async function loadIndependent(){
    if(!loggedIn.value)return;
-   independentLoading.value=true;independentError.value='';
+   independentLoading.value=true;independentLoaded.value=false;independentError.value='';
    try{
      const data=await invoke({action:'independent_read'});
      independentItems.value=(data.items||[]).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.row-a.row);
@@ -626,7 +712,7 @@ onMounted(async()=>{
   catch(e){error.value='請重新登入';}
   booting.value=false;if(loggedIn.value){await load();await loadIndependent();}
 });
-return {stateFor,transferFilter,anomalyRows,zeroPendingRows,currentPreviewState,sheetFresh,previewEvents,previewActors,previewLogReady,previewLogError,previewActionMessage,previewActionError,previewDraft,currentPreviewEvents,currentPreviewPayment,previewBlockReason,previewSessionLabel,openPreviewEvent,recordPreviewTransfer,localToday,presetSaving,assistLoading,assistError,assistNotice,assistSession,assistHours,assistCourts,assistRent,assistPayer,assistPeople,assistMe,assistOrganizer,validPreset,ownFee,hostFee,selectPreset,rememberPreset,applyRent,applyOwnFee,applyHostFee,booting,loggedIn,loading,working,syncing,syncStatus,error,phone,password,tab,filter,items,updatedAt,editing,draft,original,filtered,totals,money,hasChanges,reconcileDiff,pendingPassTotal,unknownPassCount,independentLoaded,transferLabel,transferEditing,transferDraft,openTransfer,saveTransfer,load,login,logout,open,save,syncSettledFinance,independentItems,independentLoading,independentError,independentEditing,memoDraft,memoOriginal,independentCanSave,loadIndependent,newIndependent,editIndependent,saveIndependent};
+return {reportPeriod,periodOptions,reportRangeLabel,reportRows,reportStats,overallDue,reportUndated,reportDateParts,reportRowValid,refreshCurrent,stateFor,transferFilter,anomalyRows,zeroPendingRows,currentPreviewState,sheetFresh,previewEvents,previewActors,previewLogReady,previewLogError,previewActionMessage,previewActionError,previewDraft,currentPreviewEvents,currentPreviewPayment,previewBlockReason,previewSessionLabel,openPreviewEvent,recordPreviewTransfer,localToday,presetSaving,assistLoading,assistError,assistNotice,assistSession,assistHours,assistCourts,assistRent,assistPayer,assistPeople,assistMe,assistOrganizer,validPreset,ownFee,hostFee,selectPreset,rememberPreset,applyRent,applyOwnFee,applyHostFee,booting,loggedIn,loading,working,syncing,syncStatus,error,phone,password,tab,filter,items,updatedAt,editing,draft,original,filtered,money,hasChanges,reconcileDiff,pendingPassTotal,unknownPassCount,independentLoaded,transferLabel,transferEditing,transferDraft,openTransfer,saveTransfer,load,login,logout,open,save,syncSettledFinance,independentItems,independentLoading,independentError,independentEditing,memoDraft,memoOriginal,independentCanSave,loadIndependent,newIndependent,editIndependent,saveIndependent};
 }
 }).mount('#finance-app');
 })();
