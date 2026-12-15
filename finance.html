@@ -59,6 +59,22 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
 .bottom button.on{color:var(--primary)}.bottom .symbol{font-size:22px;line-height:1.2}
 .spinner{border:3px solid #d0e8d8;border-top-color:var(--primary);border-radius:50%;height:24px;width:24px;animation:spin 1s linear infinite;margin:20px auto}@keyframes spin{to{transform:rotate(360deg)}}
 @media(min-width:601px){.modalback{align-items:center}.sheet{border-radius:24px;max-height:85dvh}.content{padding:22px 25px}.top{padding:28px 27px}}
+/* Finance editor: keep frequent fields visible, disclose infrequent controls. */
+.sheet .formgroup h3,.sheet .section-summary{font-size:16px;font-weight:800;color:var(--dark)}
+.sheet .field label{font-size:16px;line-height:1.45}
+.sheet .field input,.sheet .field select,.sheet .field textarea{font-size:16px}
+.sheet .bigsum span,.sheet .revenue-lines>div{font-size:15px}
+.sheet .revenue-lines small,.sheet .revenue-foot,.sheet .muted,.sheet .revenue-warn,.sheet .notice{font-size:14px;line-height:1.65}
+.sheet .section-summary{cursor:pointer;line-height:1.5;padding:3px 0}
+.sheet .section-summary:focus-visible{outline:2px solid var(--primary);outline-offset:4px;border-radius:3px}
+.sheet .inline-details{border-top:1px solid var(--border);margin-top:10px;padding-top:12px}
+.sheet .inline-details summary{cursor:pointer;color:var(--primary);font-size:15px;font-weight:600;line-height:1.5}
+.sheet details[open]>.section-summary{margin-bottom:10px}
+.sheet .field .btn.secondary{font-size:14px!important;min-height:40px!important}
+.sheet .bigsum b,.sheet .revenue-lines b{font-variant-numeric:tabular-nums}
+.sheet .revenue-lines b{white-space:normal;text-align:right}
+.sheet .formgrid>*{min-width:0}
+@media(max-width:380px){.sheet .formgrid{grid-template-columns:1fr}.sheet .field{margin:9px 0}}
 </style>
 </head>
 <body>
@@ -95,7 +111,7 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
           <div class="kpi"><div class="label">已支付結算款</div><div class="amount">{{money(totals.paid)}}</div><div class="hint">不含預先轉交款及套票原款</div></div>
           <div class="kpi"><div class="label">已結算營收</div><div class="amount">{{money(totals.revenue)}}</div><div class="hint">含已使用套票認列</div></div>
         </div>
-        <div v-if="items.some(s=>s.status==='settled' && !s.breakdown_ready)" class="notice warning">部分場次待同步，暫不計入總覽。請更新 Apps Script 至相容版本後重新同步。</div>
+        <div v-if="items.some(s=>s.status==='settled' && (!s.breakdown_ready || s.income_difference!==0))" class="notice warning">{{items.filter(s=>s.status==='settled' && (!s.breakdown_ready || s.income_difference!==0)).length}} 場待同步或核對，尚未列入總覽。</div>
         <div v-if="independentLoaded" class="notice">待轉交套票原款：<b>{{money(pendingPassTotal)}}</b>。<span v-if="unknownPassCount" style="color:#9a3412">另有 {{unknownPassCount}} 筆待確認收款人（未計入）。</span></div>
         <div v-else class="notice warning">套票狀態未讀取，請至收款紀錄重新整理。</div>
         <div class="section-head"><h2>最近場次</h2><button class="btn secondary" style="font-size:12px;min-height:35px;padding:7px 12px" @click="tab='sessions'">查看全部</button></div>
@@ -157,15 +173,15 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
   <div v-if="editing" class="modalback" @click.self="editing=null">
     <section class="sheet" role="dialog" aria-modal="true" aria-label="編輯財務">
       <div class="sheetbar"><div><b>{{editing.date}}｜{{editing.venue}}</b><div class="muted">{{editing.status==='settled'?'已結算':'未結算・目前為暫估'}}</div></div><button aria-label="關閉" @click="editing=null">×</button></div>
-      <div class="bigsum"><span>本場待匯團主</span><b>{{money(editing.due)}}</b></div>
+      <div class="bigsum"><span>{{editing.status==='settled'?'本場待匯團主':'預估待匯團主'}}</span><b>{{editing.status==='settled'&&!editing.breakdown_ready?'待同步':money(editing.due)}}</b></div>
       <div class="formgroup" v-if="editing.status==='settled'">
         <div class="row between"><b>待轉交套票原款</b><b>{{independentLoaded?money(pendingPassTotal):'尚未讀取'}}</b></div>
-        <div class="row between" style="margin-top:10px" v-if="independentLoaded"><b>若本次合併轉交，總共應匯</b><b>{{money(Number(editing.due||0)+pendingPassTotal)}}</b></div>
+        <div class="row between" style="margin-top:10px" v-if="independentLoaded && editing.breakdown_ready && editing.income_difference===0"><b>合併轉交試算</b><b>{{money(Number(editing.due||0)+pendingPassTotal)}}</b></div>
         <p class="revenue-foot">請核對本次套票款；匯款後至收款紀錄確認轉交日期。</p>
       </div>
       <div class="row between" style="padding:0 1px 5px"><span class="muted">系統自動收入</span><b>{{money(editing.system_income)}}</b></div>
-      <div v-if="editing.status==='settled'" class="formgroup">
-        <h3>正式結算同步</h3>
+      <details v-if="editing.status==='settled'" class="formgroup" :open="!editing.breakdown_ready || editing.income_difference!==0 || !!editing.manual_review_units || !!syncStatus">
+        <summary class="section-summary">正式收入同步</summary>
         <p class="muted">重新同步已結算收入，不會再次結算或扣票。</p>
         <div class="row between" style="margin-top:10px;gap:10px;align-items:stretch">
           <button type="button" class="btn secondary grow" :disabled="working || syncing || hasChanges" @click="syncSettledFinance">
@@ -174,9 +190,9 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
         </div>
         <p v-if="hasChanges" class="muted" style="margin-top:8px">請先儲存或取消修改。</p>
         <p v-if="syncStatus" class="notice" style="margin-bottom:0">{{syncStatus}}</p>
-      </div>
-      <div v-if="editing.breakdown_ready" class="formgroup">
-        <h3>收入明細（正式）</h3>
+      </details>
+      <details v-if="editing.breakdown_ready" class="formgroup" :open="editing.income_difference!==0 || !!editing.manual_review_units">
+        <summary class="section-summary">收入明細（正式）</summary>
         <div class="revenue-lines">
           <div><span>現金／轉帳認列</span><b>{{money(editing.cash_income)}}</b></div>
           <div><span>季票核銷 <small>（{{editing.season_units}} 次）</small></span><b>{{money(editing.season_income)}}</b></div>
@@ -187,17 +203,21 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
         </div>
         <p class="revenue-foot">套票按原購票金額分攤，不重複計入預收款。</p>
         <p v-if="editing.income_difference!==null && editing.income_difference!==0" class="revenue-warn">收入檢核差額：{{money(editing.income_difference)}}，請先核對。</p>
-      </div>
+        <p v-if="editing.income_difference===null" class="revenue-warn">收入差額尚未核對。</p>
+      </details>
       <div v-else class="notice warning">收入分類待同步。{{editing.status==='settled'?'請更新同步程式並重新同步。':'未結算，金額僅供暫估。'}}</div>
       <div v-if="editing.status!=='settled'" class="notice warning">暫估金額，尚非正式應付款。</div>
       <form @submit.prevent="save">
         <div class="formgroup"><h3>本場收入與成本</h3>
           <div class="formgrid">
-            <div class="field"><label>特殊收入調整（可負數）</label><input type="number" step="1" v-model="draft.manual_income"></div>
             <div class="field"><label>場地租金</label><input type="number" min="0" step="1" v-model="draft.venue_cost"></div>
             <div class="field"><label>其他支出</label><input type="number" min="0" step="1" v-model="draft.extra_cost"></div>
           </div>
-          <div class="field"><label>場次備註</label><textarea v-model="draft.notes" maxlength="500" placeholder="例如：特殊活動、退款補登"></textarea></div>
+          <details class="inline-details" :open="Number(original.manual_income||0)!==0 || !!original.notes">
+            <summary>特殊收入與備註<span v-if="Number(draft.manual_income||0)!==0"> · {{money(draft.manual_income)}}</span></summary>
+            <div class="field"><label>特殊收入調整（可負數）</label><input type="number" step="1" v-model="draft.manual_income"></div>
+            <div class="field"><label>場次備註</label><textarea v-model="draft.notes" maxlength="500" placeholder="例如：特殊活動、退款補登"></textarea></div>
+          </details>
         </div>
         <div class="formgroup"><h3>團主結算</h3>
           <div class="formgrid">
@@ -214,10 +234,13 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
             <div class="field"><label>已核銷套票抵扣</label><input type="number" min="0" step="1" v-model="draft.ticket_transfer_offset"></div>
           </div>
           <div class="row between" style="padding:10px 0 0"><span class="muted">對帳差額</span><b :style="{color:reconcileDiff===0?'var(--primary)':'#b45309'}">{{reconcileDiff===null?'請填入代收現金':money(reconcileDiff)}}</b></div>
-          <p class="revenue-foot">差額＝我仍持有的本場現金＋團主持有本場款＋套票抵扣＋團主球費抵扣－本場認列收入。</p>
+          <details class="inline-details">
+            <summary>對帳計算方式</summary>
+            <p class="revenue-foot">差額＝我仍持有的本場現金＋團主持有本場款＋套票抵扣＋團主球費抵扣－本場認列收入。</p>
+          </details>
           <p v-if="reconcileDiff!==null && reconcileDiff!==0" class="revenue-warn">請核對款項歸屬，勿重複計入套票原款。</p>
         </div>
-        <details class="formgroup"><summary style="cursor:pointer;font-size:14px;font-weight:800;color:var(--dark)">進階對帳</summary>
+        <details class="formgroup" :open="Number(original.personal_fee||0)!==0 || Number(original.personal_prepaid||0)!==0"><summary class="section-summary">進階對帳</summary>
           <div class="formgrid">
             <div class="field"><label>我的本場球費</label><input type="number" min="0" step="1" v-model="draft.personal_fee"></div>
             <div class="field"><label>我已繳／套票核銷</label><input type="number" min="0" step="1" v-model="draft.personal_prepaid"></div>
