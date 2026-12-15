@@ -110,6 +110,7 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
 @media(min-width:601px){.content{padding:24px 32px 32px}.top{padding:24px 32px}.session-date{width:60px}}
 @media(max-width:380px){.content{padding-left:15px;padding-right:15px}.report-breakdown{grid-template-columns:1fr 1fr;gap:14px}.session-line{gap:8px}.session-line>.chev{display:none}.ledger-row{gap:8px}.ledger-row strong{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.spinner{animation-duration:2s}}
+.reserve-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}.reserve-operating{margin-top:18px;margin-bottom:12px}.reserve-operating b{font-size:clamp(17px,3.6vw,22px)}.overview .profit-summary .profit-amount{color:var(--primary)}
 </style>
 </head>
 <body>
@@ -139,19 +140,28 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
     <template v-else>
       <div v-if="tab==='overview'" class="overview">
         <div class="section-head report-head"><h2>財務總覽</h2><span class="muted">{{reportRangeLabel}}</span></div>
+        <section class="profit-summary" aria-label="公積金餘額">
+          <div class="muted">公積金餘額（驗收試算）</div>
+          <div class="profit-amount" :class="{negative:reserveBalance!==null&&reserveBalance<0}">{{reserveBalance===null?'—':money(reserveBalance)}}</div>
+          <div class="report-meta">累計公積金 · 不受統計區間限制</div>
+          <div class="report-breakdown reserve-breakdown">
+            <div><span>場次累積公積金</span><b>{{sheetFresh&&reserveBase!==null?money(reserveBase):'—'}}</b></div>
+            <div><span>公積金支出（測試）</span><b>{{reserveReady?money(reserveSpent):'—'}}</b></div>
+          </div>
+          <button type="button" class="btn secondary" style="width:100%;margin-top:18px" @click="tab='independent';loadIndependent();newReserveExpense()">＋ 記錄公積金支出</button>
+          <p v-if="reserveBalance!==null&&reserveBalance<0" class="revenue-warn">公積金不足，請核對支出與資金來源。</p>
+          <p v-if="reserveBalance===null" class="revenue-warn">公積金或支出資料尚未完整讀取，請重新整理。</p>
+          <p class="muted" style="margin-top:8px">支出暫記測試台帳，不修改正式分帳與匯款。</p>
+        </section>
+        <div class="section-head"><h2>球敘營運統計</h2><span class="muted">{{reportRangeLabel}}</span></div>
         <div class="period-tabs" role="group" aria-label="統計區間">
           <button v-for="p in periodOptions" :key="p.value" type="button" :class="{on:reportPeriod===p.value}" :aria-pressed="reportPeriod===p.value" @click="reportPeriod=p.value">{{p.label}}</button>
         </div>
-        <section class="profit-summary" aria-label="球敘盈餘">
-          <div class="muted">球敘總盈餘</div>
-          <div class="profit-amount" :class="{negative:reportStats.profit<0}">{{sheetFresh?money(reportStats.profit):'—'}}</div>
-          <div class="report-meta">{{sheetFresh?'已核對 '+reportStats.count+' 場':'尚未取得最新資料'}}</div>
-          <div class="report-breakdown">
-            <div><span>營收</span><b>{{sheetFresh?money(reportStats.revenue):'—'}}</b></div>
-            <div><span>成本</span><b>{{sheetFresh?money(reportStats.cost):'—'}}</b></div>
-            <div><span>平均場次盈餘</span><b>{{sheetFresh&&reportStats.count?money(reportStats.profit/reportStats.count):'—'}}</b></div>
-          </div>
-        </section>
+        <div class="report-breakdown reserve-operating">
+          <div><span>總盈餘</span><b :class="{negative:reportStats.profit<0}">{{sheetFresh?money(reportStats.profit):'—'}}</b></div>
+          <div><span>營收</span><b>{{sheetFresh?money(reportStats.revenue):'—'}}</b></div>
+          <div><span>場次成本</span><b>{{sheetFresh?money(reportStats.cost):'—'}}</b></div>
+        </div>
         <div v-if="sheetFresh && (reportStats.excluded || reportUndated)" class="notice warning">
           <span v-if="reportStats.excluded">{{reportStats.excluded}} 場待同步或核對，未列入本期。 </span><span v-if="reportUndated">{{reportUndated}} 場日期不明，未列入期間統計。</span>
         </div>
@@ -219,6 +229,29 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
         </div>
       </div>
       <div v-if="tab==='independent'">
+        <section class="dashboard-section" aria-label="公積金支出">
+          <div class="section-head"><h2>公積金支出</h2><button type="button" class="btn" @click="newReserveExpense">＋ 新增支出</button></div>
+          <p class="muted">耗材、球具及共同營運費用。僅存於共用測試台帳，不會寫入正式試算表。</p>
+          <div class="formgroup"><div class="row between"><b>累計支出（測試）</b><b>{{reserveReady?money(reserveSpent):'—'}}</b></div></div>
+          <div v-if="reserveError" class="error">{{reserveError}}</div>
+          <p v-if="reserveLoading" class="muted">讀取支出紀錄…</p>
+          <form v-if="reserveEditing" class="formgroup" @submit.prevent="saveReserveExpense">
+            <div class="field"><label for="reserve-date">消費日期</label><input id="reserve-date" type="date" v-model="reserveDraft.expense_date" :max="localToday()" min="2020-01-01" required></div>
+            <div class="field"><label for="reserve-item">支出項目</label><input id="reserve-item" v-model.trim="reserveDraft.item" maxlength="150" placeholder="例如：匹克球耗材" required></div>
+            <div class="field"><label for="reserve-amount">金額（NT$）</label><input id="reserve-amount" type="number" v-model="reserveDraft.amount" min="1" max="10000000" step="1" inputmode="numeric" required></div>
+            <div class="field"><label for="reserve-payer">付款來源</label><select id="reserve-payer" v-model="reserveDraft.payer"><option value="reserve">公積金直接支付</option><option value="self">我先代墊</option><option value="organizer">團主先代墊</option></select></div>
+            <p class="muted">代墊款也會列入預計公積金支出；本版不會自動記錄報銷或實際匯款。</p>
+            <div class="field"><label for="reserve-note">備註（選填）</label><textarea id="reserve-note" v-model.trim="reserveDraft.note" maxlength="500" placeholder="購買用途、收據備查"></textarea></div>
+            <div class="row"><button type="button" class="btn outline grow" :disabled="reserveSaving" @click="reserveEditing=false">取消</button><button class="btn grow" :disabled="reserveSaving || !reserveDraftValid">{{reserveSaving?'儲存中…':'儲存測試支出'}}</button></div>
+          </form>
+          <p v-if="reserveReady&&!reserveExpenses.length" class="empty-inline">尚無公積金支出紀錄。</p>
+          <div v-for="e in reserveExpenses" :key="e.id" class="card">
+            <div style="padding:16px"><div class="row between"><div><div class="date">{{e.expense_date}}</div><div class="venue">{{e.item}}</div></div><b class="negative">−{{money(e.amount)}}</b></div>
+            <p class="muted" style="margin-top:7px">{{reservePayerLabel(e.payer)}}</p><p v-if="e.note" style="white-space:pre-wrap;overflow-wrap:anywhere">{{e.note}}</p>
+            <button type="button" class="text-action" :disabled="reserveSaving" @click="deleteReserveExpense(e)">移除測試紀錄</button></div>
+          </div>
+        </section>
+        <div class="section-head"><h2>套票與其他收款</h2></div>
         <div class="section-head"><h2>收支紀錄</h2><button class="btn" style="min-height:38px;padding:8px 14px;font-size:12px" disabled title="驗收期間禁止寫入正式帳務" @click="newIndependent">＋ 新增紀錄</button></div>
         <p class="muted">套票原款與獨立收款，不重複計入場次營收。</p>
         <div class="formgroup"><div class="row between"><b>待轉交套票原款</b><b>{{independentLoaded?money(pendingPassTotal):'尚未讀取'}}</b></div><p v-if="unknownPassCount" class="revenue-warn">{{unknownPassCount}} 筆待確認收款人（未計入）。</p></div>
@@ -613,6 +646,57 @@ const unknownPassCount=computed(()=>independentItems.value.filter(x=>x.origin===
 const transferLabel=s=>({pending:'待轉交',transferred:'已轉交團主',direct:'團主直接收款'})[s]||'尚未確認';
 const filtered=computed(()=>items.value.filter(s=>tab.value==='transfers'?((s.status==='settled'||stateFor(s).type==='issue')&&(transferFilter.value==='all'||stateFor(s).type===transferFilter.value)):filter.value==='all'?true:filter.value==='settled'?s.status==='settled':s.status!=='settled'));
 const reportPeriod=ref('month'),reportAsOf=ref('');
+const reserveExpenses=ref([]),reserveLoading=ref(false),reserveReady=ref(false),reserveError=ref(''),reserveEditing=ref(false),reserveSaving=ref(false),reserveDraft=ref({});
+let reserveReadSeq=0;
+function reserveFromRows(rows){
+ const ordered=rows.filter(r=>strictInteger(r.row)!==null).sort((a,b)=>Number(a.row)-Number(b.row));
+ if(rows.some(r=>r.status==='settled'&&strictInteger(r.row)===null))return null;
+ if(!ordered.length)return 0;
+ let reserve=0;
+ for(let i=0;i<ordered.length;i++){
+  const r=ordered[i];if(strictInteger(r.row)!==i+10||!reportRowValid(r))return null;
+  const profit=strictInteger(r.profit);const share=Math.round(Math.max(0,profit+Math.min(0,reserve))*.3);
+  reserve+=profit-2*share;if(!Number.isSafeInteger(reserve))return null;
+ }
+ return reserve;
+}
+const reserveBase=computed(()=>reserveFromRows(items.value));
+const reserveSpent=computed(()=>reserveExpenses.value.reduce((n,e)=>n+Number(e.amount),0));
+const reserveBalance=computed(()=>sheetFresh.value&&reserveReady.value&&reserveBase.value!==null?reserveBase.value-reserveSpent.value:null);
+const reservePayerLabel=p=>({reserve:'公積金直接支付',self:'我先代墊',organizer:'團主先代墊'})[p]||'待核對';
+const reserveDraftValid=computed(()=>{const d=reserveDraft.value,n=strictInteger(d.amount);return !!normalizedReportDate(d.expense_date)&&d.expense_date>= '2020-01-01'&&d.expense_date<=localToday()&&typeof d.item==='string'&&d.item.trim().length>0&&d.item.length<=150&&n!==null&&n>=1&&n<=10000000&&['reserve','self','organizer'].includes(d.payer)&&String(d.note||'').length<=500;});
+function newReserveExpense(){if(reserveSaving.value)return;reserveDraft.value={id:crypto.randomUUID(),expense_date:localToday(),item:'',amount:'',payer:'reserve',note:''};reserveEditing.value=true;reserveError.value='';}
+async function loadReserveExpenses(){
+ if(!loggedIn.value)return;
+ const seq=++reserveReadSeq;reserveReady.value=false;reserveLoading.value=true;reserveError.value='';
+ try{
+ const r=await client.from('finance_reserve_expenses_preview').select('id,expense_date,item,amount,payer,note,created_at').order('expense_date',{ascending:false}).order('created_at',{ascending:false}).limit(1000);
+ if(seq!==reserveReadSeq||!loggedIn.value)return;
+ if(r.error||!Array.isArray(r.data)||r.data.length>=1000||r.data.some(e=>strictInteger(e.amount)===null||Number(e.amount)<=0))throw Error('無法完整讀取公積金支出。');
+ reserveExpenses.value=r.data;reserveReady.value=true;
+ }catch(e){if(seq===reserveReadSeq)reserveError.value=e.message||'支出讀取失敗。';}
+ finally{if(seq===reserveReadSeq)reserveLoading.value=false;}
+}
+async function saveReserveExpense(){
+ if(!loggedIn.value||!reserveDraftValid.value||reserveSaving.value)return;
+ if(!window.confirm('僅儲存公積金測試支出，不寫入正式帳務，確定？'))return;
+ reserveSaving.value=true;reserveError.value='';
+ const d={...reserveDraft.value,amount:Number(reserveDraft.value.amount)};
+ try{
+ const r=await client.from('finance_reserve_expenses_preview').insert(d).select('id').single();
+ if(r.error){
+ const existing=await client.from('finance_reserve_expenses_preview').select('id,expense_date,item,amount,payer,note').eq('id',d.id).maybeSingle();
+ if(existing.error||!existing.data||['expense_date','item','amount','payer','note'].some(k=>existing.data[k]!==d[k]))throw Error('測試支出未確認儲存，請重新讀取後重試。');
+ }
+ reserveEditing.value=false;await loadReserveExpenses();
+ }catch(e){reserveError.value=e.message||'支出儲存失敗。';}finally{reserveSaving.value=false;}
+}
+async function deleteReserveExpense(e){
+ if(!loggedIn.value||reserveSaving.value||!window.confirm('移除此筆測試支出？不會刪除正式帳務。'))return;
+ reserveSaving.value=true;reserveError.value='';
+ try{const r=await client.from('finance_reserve_expenses_preview').delete().eq('id',e.id).select('id');if(r.error||!r.data?.length)throw Error('無法移除測試支出。');await loadReserveExpenses();}
+ catch(err){reserveError.value=err.message||'移除失敗。';}finally{reserveSaving.value=false;}
+}
 const periodOptions=[{label:'本月',value:'month'},{label:'本季',value:'quarter'},{label:'本年',value:'year'},{label:'全部',value:'all'}];
 function normalizedReportDate(v){
  const m=String(v??'').trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(!m)return null;
@@ -674,6 +758,7 @@ async function load(){
 }
 async function loadIndependent(){
    if(!loggedIn.value)return;
+   void loadReserveExpenses();
    independentLoading.value=true;independentLoaded.value=false;independentError.value='';
    try{
      const data=await invoke({action:'independent_read'});
@@ -732,7 +817,7 @@ function newIndependent(){
     if(error.value.includes('權限')){await client.auth.signOut();loggedIn.value=false;}else await loadIndependent();
   }catch(e){error.value=e.message||'登入失敗';}finally{working.value=false;}
 }
-async function logout(){await client.auth.signOut();loggedIn.value=false;++previewReadSeq;sheetFresh.value=false;previewEvents.value=[];previewActors.value={};previewLogReady.value=false;previewLogError.value='';items.value=[];independentItems.value=[];independentLoaded.value=false;transferEditing.value=null;error.value='';independentError.value='';editing.value=null;independentEditing.value=false;}
+async function logout(){await client.auth.signOut();++reserveReadSeq;reserveExpenses.value=[];reserveReady.value=false;reserveEditing.value=false;reserveDraft.value={};reserveLoading.value=false;reserveError.value='';loggedIn.value=false;++previewReadSeq;sheetFresh.value=false;previewEvents.value=[];previewActors.value={};previewLogReady.value=false;previewLogError.value='';items.value=[];independentItems.value=[];independentLoaded.value=false;transferEditing.value=null;error.value='';independentError.value='';editing.value=null;independentEditing.value=false;}
 function open(s){previewDraft.value={date:localToday(),reason:'',ack:false};previewActionError.value='';previewActionMessage.value='';editing.value={...s};draft.value=Object.fromEntries(KEYS.map(k=>[k,(k==='cash_collected' && s[k]===null)?'':(s[k]??(k==='notes'?'':0))]));original.value={...draft.value};error.value='';syncStatus.value='';loadAssist(s.session_id);}
  async function syncSettledFinance(){
    return; // Preview acceptance: no production synchronization.
@@ -769,7 +854,7 @@ onMounted(async()=>{
   catch(e){error.value='請重新登入';}
   booting.value=false;if(loggedIn.value){await load();await loadIndependent();}
 });
-return {reportPeriod,periodOptions,reportRangeLabel,reportRows,reportStats,overallDue,reportUndated,reportDateParts,reportRowValid,refreshCurrent,stateFor,transferFilter,anomalyRows,zeroPendingRows,currentPreviewState,sheetFresh,previewEvents,previewActors,previewLogReady,previewLogError,previewActionMessage,previewActionError,previewDraft,currentPreviewEvents,currentPreviewPayment,previewBlockReason,previewSessionLabel,openPreviewEvent,recordPreviewTransfer,localToday,presetSaving,assistLoading,assistError,assistNotice,assistSession,assistHours,assistCourts,assistRent,assistPayer,assistPeople,assistMe,assistOrganizer,validPreset,ownFee,hostFee,selectPreset,rememberPreset,applyRent,applyOwnFee,applyHostFee,booting,loggedIn,loading,working,syncing,syncStatus,error,phone,password,tab,filter,items,updatedAt,editing,draft,original,filtered,money,hasChanges,reconcileDiff,pendingPassTotal,unknownPassCount,independentLoaded,transferLabel,transferEditing,transferDraft,openTransfer,saveTransfer,load,login,logout,open,save,syncSettledFinance,independentItems,independentLoading,independentError,independentEditing,memoDraft,memoOriginal,independentCanSave,loadIndependent,newIndependent,editIndependent,saveIndependent};
+return {reserveExpenses,reserveReady,reserveLoading,reserveError,reserveEditing,reserveSaving,reserveDraft,reserveDraftValid,reserveBase,reserveSpent,reserveBalance,reservePayerLabel,newReserveExpense,saveReserveExpense,deleteReserveExpense,reportPeriod,periodOptions,reportRangeLabel,reportRows,reportStats,overallDue,reportUndated,reportDateParts,reportRowValid,refreshCurrent,stateFor,transferFilter,anomalyRows,zeroPendingRows,currentPreviewState,sheetFresh,previewEvents,previewActors,previewLogReady,previewLogError,previewActionMessage,previewActionError,previewDraft,currentPreviewEvents,currentPreviewPayment,previewBlockReason,previewSessionLabel,openPreviewEvent,recordPreviewTransfer,localToday,presetSaving,assistLoading,assistError,assistNotice,assistSession,assistHours,assistCourts,assistRent,assistPayer,assistPeople,assistMe,assistOrganizer,validPreset,ownFee,hostFee,selectPreset,rememberPreset,applyRent,applyOwnFee,applyHostFee,booting,loggedIn,loading,working,syncing,syncStatus,error,phone,password,tab,filter,items,updatedAt,editing,draft,original,filtered,money,hasChanges,reconcileDiff,pendingPassTotal,unknownPassCount,independentLoaded,transferLabel,transferEditing,transferDraft,openTransfer,saveTransfer,load,login,logout,open,save,syncSettledFinance,independentItems,independentLoading,independentError,independentEditing,memoDraft,memoOriginal,independentCanSave,loadIndependent,newIndependent,editIndependent,saveIndependent};
 }
 }).mount('#finance-app');
 })();
