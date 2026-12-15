@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<!-- Finance release: official reserve expenses; Sheets read-only. -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F97316">
+<title>財務中心｜Court Frost</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--primary:#166534;--dark:#064e3b;--mid:#047857;--pale:#f0fdf4;--mint:#dcfce7;--border:#dfece3;--bg:#f6faf7;--ink:#22332a;--muted:#68786e;--shadow:0 8px 28px rgba(22,101,52,.08)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+[v-cloak]{display:none}.app{max-width:650px;margin:0 auto;min-height:100dvh;background:#fff;box-shadow:0 2px 26px rgba(0,0,0,.07);padding-bottom:100px}
+.top{background:linear-gradient(145deg,#14532d,#166534 55%,#047857);color:white;padding:max(env(safe-area-inset-top),23px) 21px 24px;border-radius:0 0 27px 27px}
+.kicker{font-size:12px;opacity:.81;letter-spacing:.12em}.topbar{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:6px}
+h1{font-size:24px;line-height:1.3;margin:0;font-weight:800}h2{font-size:17px;margin:0;font-weight:800}p{margin:0;line-height:1.6}
+button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;padding:8px 11px;color:#fff;font-size:12px}
+.content{padding:18px 17px 28px}.muted{font-size:12px;color:var(--muted)}.white-muted{font-size:12px;color:#e2f9e9}.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:17px 1px 12px}
+.pill{padding:4px 10px;border-radius:50px;font-size:11px;font-weight:700;background:#e5f8ea;color:var(--primary);white-space:nowrap}
+.pill.warn{background:#fff4db;color:#966000}.pill.gray{background:#edf2ee;color:#617166}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.kpi{padding:16px;border:1px solid var(--border);background:#fff;border-radius:18px;box-shadow:var(--shadow)}.kpi.accent{background:var(--pale)}
+.kpi .label{font-size:12px;color:var(--muted);font-weight:600}.kpi .amount{font-size:22px;font-weight:800;letter-spacing:-.035em;margin-top:8px;color:var(--dark);overflow-wrap:anywhere}.kpi .hint{font-size:11px;color:var(--muted);margin-top:4px}
+.card{border:1px solid var(--border);border-radius:19px;background:#fff;box-shadow:var(--shadow);margin-top:10px;overflow:hidden}
+.cardbtn{display:block;width:100%;background:none;border:0;text-align:left;padding:16px}.cardbtn:focus-visible,.btn:focus-visible{outline:3px solid #34d399;outline-offset:2px}
+.cardtop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.date{color:var(--muted);font-size:12px;font-weight:600}.venue{font-size:15px;font-weight:800;margin-top:3px}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;border-top:1px solid #e9f1eb;margin-top:14px;padding-top:12px}
+.metrics small{font-size:10px;color:var(--muted);display:block}.metrics b{font-size:14px;color:var(--dark);margin-top:4px;display:block}
+.revenue-lines{border-top:1px solid #ebf3ed;padding-top:11px;margin-top:13px;display:grid;gap:8px}
+.revenue-lines>div{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-size:12px}
+.revenue-lines b{font-variant-numeric:tabular-nums;color:var(--dark);white-space:nowrap}
+.revenue-lines small{font-size:11px;color:var(--muted)}
+.revenue-foot{margin-top:9px;color:var(--muted);font-size:11px;line-height:1.65}
+.revenue-warn{margin-top:9px;color:#9a3412;font-size:12px}
+.btn{border:none;border-radius:13px;padding:12px 15px;min-height:45px;background:var(--primary);color:white;font-weight:800}
+.btn.secondary{background:#e6f5eb;color:var(--primary)}.btn.outline{border:1px solid #bbdac5;background:#fff;color:var(--primary)}
+.row{display:flex;gap:8px;align-items:center}.row.between{justify-content:space-between}.grow{flex:1}
+.filters{display:flex;gap:7px;overflow:auto;padding:1px 0 7px}.filters button{padding:8px 15px;border:1px solid var(--border);border-radius:40px;background:#fff;color:var(--muted);font-size:12px;font-weight:800;white-space:nowrap}
+.filters button.on{background:#dcfce7;color:var(--primary);border-color:#bbf7d0}
+.center{text-align:center;padding:35px 15px;color:var(--muted);font-size:13px}
+.sheetlink{display:flex;align-items:center;justify-content:space-between;margin-top:15px;border:1px dashed #a8d3b5;border-radius:13px;padding:14px;color:var(--primary);font-weight:700;text-decoration:none;font-size:13px}
+.notice{border-radius:13px;background:#f0fdf4;border:1px solid #cae8d5;color:#266a41;font-size:12px;line-height:1.7;padding:12px 14px;margin:12px 0}
+.notice.warning{background:#fff9e8;border-color:#f1e1af;color:#805713}.error{border:1px solid #fecaca;background:#fff6f6;color:#991b1b;border-radius:13px;padding:13px;font-size:13px;line-height:1.6;margin-top:10px}
+.auth{padding:32px 20px}.auth h2{margin-bottom:9px;font-size:21px}.field{margin:13px 0}.field label{display:block;color:#526b5c;font-size:12px;font-weight:800;margin-bottom:7px}
+.field input,.field textarea,.field select{width:100%;background:#fbfefa;border:1px solid #cfdfd3;border-radius:12px;padding:12px 13px;min-height:46px;outline:none;color:var(--ink)}
+.field input:focus,.field textarea:focus{border-color:#0f9a6f;box-shadow:0 0 0 3px #b6ecd3}
+.field input[type=number]{font-variant-numeric:tabular-nums}.field textarea{min-height:88px;resize:vertical}
+.formgroup{border-radius:17px;background:#f7fbf8;border:1px solid var(--border);padding:12px 14px;margin:13px 0}
+.formgroup h3{font-size:14px;margin:0 0 4px;color:var(--dark)}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.bigsum{background:#e9f9ef;border-radius:16px;padding:16px;margin:15px 0}.bigsum span{display:block;color:var(--muted);font-size:12px}.bigsum b{display:block;color:var(--dark);font-size:28px;margin-top:3px}
+.modalback{position:fixed;inset:0;z-index:45;background:#123525a1;display:flex;justify-content:center;align-items:end}
+.sheet{background:#fff;border-radius:25px 25px 0 0;width:min(100%,650px);max-height:94dvh;overflow-y:auto;padding:0 17px max(20px,env(safe-area-inset-bottom));box-shadow:0 4px 22px #0b231733}
+.sheetbar{position:sticky;top:0;background:#fff;z-index:2;padding:19px 0 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ebf1ed}
+.sheetbar button{background:#edf6ef;border:0;border-radius:50%;width:35px;height:35px;font-size:21px;color:var(--dark)}
+.bottom{position:fixed;z-index:30;bottom:0;left:0;right:0;margin:auto;max-width:650px;background:#fffefafa;border-top:1px solid #d5e6d9;display:flex;justify-content:space-around;padding:9px 6px max(12px,env(safe-area-inset-bottom))}
+.bottom button{border:0;background:transparent;color:#8a9a90;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:4px 8px;font-weight:700;flex:1;min-width:0}
+.bottom button.on{color:var(--primary)}.bottom .symbol{font-size:22px;line-height:1.2}
+.spinner{border:3px solid #d0e8d8;border-top-color:var(--primary);border-radius:50%;height:24px;width:24px;animation:spin 1s linear infinite;margin:20px auto}@keyframes spin{to{transform:rotate(360deg)}}
+@media(min-width:601px){.modalback{align-items:center}.sheet{border-radius:24px;max-height:85dvh}.content{padding:22px 25px}.top{padding:28px 27px}}
+/* Finance editor: keep frequent fields visible, disclose infrequent controls. */
+.sheet .formgroup h3,.sheet .section-summary{font-size:16px;font-weight:800;color:var(--dark)}
+.sheet .field label{font-size:16px;line-height:1.45}
+.sheet .field input,.sheet .field select,.sheet .field textarea{font-size:16px}
+.sheet .bigsum span,.sheet .revenue-lines>div{font-size:15px}
+.sheet .revenue-lines small,.sheet .revenue-foot,.sheet .muted,.sheet .revenue-warn,.sheet .notice{font-size:14px;line-height:1.65}
+.sheet .section-summary{cursor:pointer;line-height:1.5;padding:3px 0}
+.sheet .section-summary:focus-visible{outline:2px solid var(--primary);outline-offset:4px;border-radius:3px}
+.sheet .inline-details{border-top:1px solid var(--border);margin-top:10px;padding-top:12px}
+.sheet .inline-details summary{cursor:pointer;color:var(--primary);font-size:15px;font-weight:600;line-height:1.5}
+.sheet details[open]>.section-summary{margin-bottom:10px}
+.sheet .field .btn.secondary{font-size:14px!important;min-height:40px!important}
+.sheet .bigsum b,.sheet .revenue-lines b{font-variant-numeric:tabular-nums}
+.sheet .revenue-lines b{white-space:normal;text-align:right}
+.sheet .formgrid>*{min-width:0}
+@media(max-width:380px){.sheet .formgrid{grid-template-columns:1fr}.sheet .field{margin:9px 0}}
+/* Court Frost Finance · editorial, orange accents, readable figures */
+:root{--brand:#F97316;--primary:#C2410C;--dark:#292524;--mid:#9A3412;--pale:#FFF7ED;--mint:#FFEDD5;--border:#E7E5E4;--bg:#FAF9F7;--ink:#292524;--muted:#57534E;--shadow:none}
+html,body{font-size:16px;background:var(--bg)}.app{box-shadow:none;max-width:720px}
+::selection{background:#FED7AA;color:#292524}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.top{background:#fff;color:var(--dark);border-bottom:1px solid var(--border);border-radius:0;padding:max(env(safe-area-inset-top),20px) 20px 18px}
+.topbar{margin-top:0}.brand-name{font-size:18px;letter-spacing:-.02em;font-weight:800;color:var(--primary)}h1{font-size:28px;line-height:1.35;letter-spacing:-.03em}.topbar h1{margin-top:4px}
+button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);font-size:15px;min-height:44px;padding:9px 14px}
+.content{padding:16px 20px 30px}.muted,.white-muted,.center{font-size:15px;color:var(--muted)}h2{font-size:19px}.section-head{margin:22px 0 12px}
+.btn{font-size:16px;border-radius:12px;min-height:44px}.btn.secondary{background:#FFF1E5;color:#9A3412}.btn.outline{border-color:#D6D3D1;color:var(--primary)}.btn:focus-visible,.cardbtn:focus-visible{outline-color:var(--primary)}
+.content>.row:first-child .btn,.section-head>.btn,.filters button,.content .card .btn,.sheet .field .btn.secondary{font-size:15px!important;min-height:44px!important}
+.pill{background:#FFEDD5;color:#9A3412;font-size:14px;padding:4px 8px;white-space:normal;text-align:center}.pill.gray{background:#F5F5F4;color:#57534E}.pill.warn{background:#FEF3C7;color:#854D0E}
+.card,.formgroup{border-radius:14px;box-shadow:none}.formgroup{background:#FAFAF9}.cardtop>div{min-width:0}.venue{font-size:16px;overflow-wrap:anywhere}.date,.metrics small,.revenue-foot,.revenue-lines small,.revenue-warn,.notice,.error,.sheetlink{font-size:15px}
+.metrics{border-color:var(--border)}.metrics b{font-size:16px;overflow-wrap:anywhere}.revenue-lines{border-color:var(--border)}.revenue-lines>div{font-size:16px}.revenue-warn{color:#9A3412}
+.filters button{background:#fff;border-color:var(--border);border-radius:10px}.filters button.on{background:#FFF1E5;color:#9A3412;border-color:#FDBA74}
+.notice{background:#FFF7ED;border-color:#FED7AA;color:#9A3412}.notice.warning{background:#FFFBEB;border-color:#FDE68A;color:#854D0E}
+.sheetlink{border-color:#D6D3D1;color:var(--primary)}.field label{color:var(--ink);font-size:16px}.field input,.field select,.field textarea{background:#fff;border-color:#D6D3D1;font-size:16px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 2px #FED7AA}
+.sheet{max-width:720px;box-shadow:none}.modalback{background:#29252499}.sheetbar{border-color:var(--border)}.sheetbar button{background:#F5F5F4}.bigsum{background:var(--pale);border-radius:14px}.bigsum b{font-size:30px}
+.bottom{max-width:720px;background:#fff;border-color:var(--border);padding-top:8px}.bottom button{font-size:15px;min-height:52px;color:var(--muted)}.bottom button.on{color:var(--primary)}.bottom svg,.chev{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.spinner{border-color:#FFEDD5;border-top-color:var(--primary)}
+.overview .report-head{margin:26px 0 12px}.report-head .muted{font-variant-numeric:tabular-nums}
+.period-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#F5F5F4;border-radius:12px;padding:4px}
+.period-tabs button{border:0;background:none;color:var(--muted);font-weight:600;min-height:44px;font-size:16px;border-radius:9px}.period-tabs button.on{background:#fff;color:var(--primary);box-shadow:0 1px 3px #29252414}
+.profit-summary{padding:26px 0 20px;border-bottom:1px solid var(--border)}
+.profit-amount{font-size:clamp(36px,8vw,52px);font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--dark);line-height:1.25;margin:6px 0;overflow-wrap:anywhere}
+.negative{color:#B91C1C!important}.report-meta{font-size:15px;color:var(--muted)}
+.report-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}.report-breakdown>div{min-width:0}.report-breakdown span,.session-result span{font-size:15px;color:var(--muted);display:block}.report-breakdown b{display:block;font-size:clamp(16px,3.6vw,22px);margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dashboard-section{margin-top:26px}.dashboard-section .section-head{margin-top:0}.ledger-row,.session-line{width:100%;display:flex;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--border);text-align:left;background:#fff;padding:15px 0;color:var(--ink)}
+.ledger-row>span{flex:1;min-width:0}.ledger-row b,.session-info b{font-size:16px;font-weight:700}.ledger-row small,.session-info small{display:block;color:var(--muted);font-size:15px;margin-top:3px}.ledger-row strong{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}.chev{color:#78716C;width:18px;height:18px}
+.ledger-note{margin:8px 0}.text-action{border:0;background:none;display:flex;align-items:center;gap:3px;color:var(--primary);font-size:15px;min-height:44px;padding:0}
+.session-date{width:49px;flex:none;text-align:left}.session-date b{display:block;font-size:31px;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--primary)}.session-date span{font-size:15px;color:var(--muted)}
+.session-info{flex:1;min-width:0;overflow-wrap:anywhere}.session-result{text-align:right;min-width:0;max-width:42%}.session-result b{display:block;font-size:18px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.empty-inline{padding:16px 0;color:var(--muted);font-size:15px}
+@media(min-width:601px){.content{padding:24px 32px 32px}.top{padding:24px 32px}.session-date{width:60px}}
+@media(max-width:380px){.content{padding-left:15px;padding-right:15px}.report-breakdown{grid-template-columns:1fr 1fr;gap:14px}.session-line{gap:8px}.session-line>.chev{display:none}.ledger-row{gap:8px}.ledger-row strong{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.spinner{animation-duration:2s}}
+.reserve-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}.reserve-operating{margin-top:18px;margin-bottom:12px}.reserve-operating b{font-size:clamp(17px,3.6vw,22px)}.overview .profit-summary .profit-amount{color:var(--primary)}
+</style>
+</head>
+<body>
+<div id="finance-app" v-cloak class="app">
+  <header class="top">
+    <div class="topbar"><div><span class="brand-name">Court Frost</span><h1>財務中心</h1></div><button v-if="loggedIn" class="ghost" @click="logout">登出</button></div>
+  </header>
+
+  <div v-if="booting" class="center"><div class="spinner"></div>正在確認管理員身分…</div>
+  <div v-else-if="!loggedIn" class="auth">
+    <h2>管理員登入</h2>
+    <p class="muted">使用你在匹克球預約系統的手機號碼與密碼；非管理員無法查看財務資料。</p>
+    <form @submit.prevent="login">
+      <div class="field"><label>手機號碼</label><input type="tel" v-model.trim="phone" placeholder="09xxxxxxxx" autocomplete="username" required></div>
+      <div class="field"><label>密碼</label><input type="password" v-model="password" placeholder="輸入登入密碼" autocomplete="current-password" required></div>
+      <button class="btn" style="width:100%" :disabled="working">{{working?'登入中…':'登入並查看財務'}}</button>
+    </form>
+    <div class="error" v-if="error">{{error}}</div>
+    <a class="sheetlink" href="/" style="margin-top:19px">返回預約系統 <span>↗</span></a>
+  </div>
+
+  <main v-else class="content">
+<div class="notice">正式公積金記帳已開放；場次、套票及匯款對帳唯讀。</div><div class="row between"><span class="muted">{{updatedAt?'最近讀取：'+updatedAt:'尚未讀取'}}</span><button class="btn secondary" :disabled="loading||working||reserveSaving" @click="refreshCurrent">重新整理</button></div><div v-if="error" class="error">{{error}}</div><div v-if="loading" class="center"><div class="spinner"></div>讀取財務資料…</div><template v-else><div v-if="tab==='overview'" class="overview">
+        <div class="section-head report-head"><h2>財務總覽</h2><span class="muted">{{reportRangeLabel}}</span></div>
+        <section class="profit-summary" aria-label="公積金餘額">
+          <div class="muted">公積金餘額</div>
+          <div class="profit-amount" :class="{negative:reserveBalance!==null&&reserveBalance<0}">{{reserveBalance===null?'—':money(reserveBalance)}}</div>
+          <div class="report-meta">累計公積金 · 不受統計區間限制</div>
+          <div class="report-breakdown reserve-breakdown">
+            <div><span>場次累積公積金</span><b>{{sheetFresh&&reserveBase!==null?money(reserveBase):'—'}}</b></div>
+            <div><span>公積金支出</span><b>{{reserveReady?money(reserveSpent):'—'}}</b></div>
+          </div>
+          <button type="button" class="btn secondary" style="width:100%;margin-top:18px" @click="tab='independent';newReserveExpense()">＋ 記錄公積金支出</button>
+          <p v-if="reserveBalance!==null&&reserveBalance<0" class="revenue-warn">公積金不足，請核對支出與資金來源。</p>
+          <p v-if="reserveBalance===null" class="revenue-warn">公積金或支出資料尚未完整讀取，請重新整理。</p>
+          <p class="muted" style="margin-top:8px">公積金支出獨立記帳，不重複計入場次成本。</p>
+        </section>
+        <div class="section-head"><h2>球敘營運統計</h2><span class="muted">{{reportRangeLabel}}</span></div>
+        <div class="period-tabs" role="group" aria-label="統計區間">
+          <button v-for="p in periodOptions" :key="p.value" type="button" :class="{on:reportPeriod===p.value}" :aria-pressed="reportPeriod===p.value" @click="reportPeriod=p.value">{{p.label}}</button>
+        </div>
+        <div class="report-breakdown reserve-operating">
+          <div><span>總盈餘</span><b :class="{negative:reportStats.profit<0}">{{sheetFresh?money(reportStats.profit):'—'}}</b></div>
+          <div><span>營收</span><b>{{sheetFresh?money(reportStats.revenue):'—'}}</b></div>
+          <div><span>場次成本</span><b>{{sheetFresh?money(reportStats.cost):'—'}}</b></div>
+        </div>
+        <div v-if="sheetFresh && (reportStats.excluded || reportUndated)" class="notice warning">
+          <span v-if="reportStats.excluded">{{reportStats.excluded}} 場待同步或核對，未列入本期。 </span><span v-if="reportUndated">{{reportUndated}} 場日期不明，未列入期間統計。</span>
+        </div>
+        <div v-if="sheetFresh && !reportStats.count && !reportStats.excluded" class="empty-inline">本期尚無已核對場次。</div>
+        <section class="dashboard-section" aria-label="待處理款項">
+          <div class="section-head"><h2>待處理款項</h2><span class="muted">全部期間</span></div>
+          <button type="button" class="ledger-row" @click="transferFilter='all';tab='transfers'">
+            <span><b>待匯團主</b><small>正式帳務</small></span><strong>{{sheetFresh?money(overallDue.amount):'—'}}</strong><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <p v-if="sheetFresh && overallDue.excluded" class="revenue-warn ledger-note">{{overallDue.excluded}} 場應付款尚未核對，未列入。</p>
+          <button type="button" class="ledger-row" @click="tab='independent'">
+            <span><b>待轉交套票</b><small>不計入場次盈餘</small></span><strong>{{independentLoaded&&!independentLoading?money(pendingPassTotal):'—'}}</strong><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <p v-if="independentLoaded && unknownPassCount" class="revenue-warn ledger-note">{{unknownPassCount}} 筆套票待確認收款人。</p>
+          <p v-if="!independentLoaded && !independentLoading" class="revenue-warn ledger-note">套票款項待同步。</p>
+          <button type="button" class="ledger-row" @click="transferFilter='issue';tab='transfers'">
+            <span><b>異常待處理</b><small>正式帳務核對</small></span><strong :class="{negative:anomalyRows.length>0}">{{sheetFresh?anomalyRows.length+' 場':'—'}}</strong><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button type="button" v-if="sheetFresh&&zeroPendingRows.length" class="ledger-row" @click="transferFilter='zero';tab='transfers'">
+            <span><b>目前無待匯款</b></span><strong>{{zeroPendingRows.length}} 場</strong><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </section>
+        <section class="dashboard-section">
+          <div class="section-head"><h2>本期場次</h2><button type="button" class="text-action" @click="filter='settled';tab='sessions'">所有場次 <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
+          <p v-if="!sheetFresh" class="empty-inline">請重新整理場次資料。</p>
+          <p v-else-if="!reportRows.length" class="empty-inline">本期沒有已結算場次。</p>
+          <button v-else v-for="s in reportRows.slice(0,5)" :key="'o'+s.session_id" type="button" class="session-line" @click="open(s)">
+            <div class="session-date"><b>{{reportDateParts(s.date).day}}</b><span>{{reportDateParts(s.date).month}} 月</span></div>
+            <div class="session-info"><b>{{s.venue}}</b><small>{{reportRowValid(s)?'營收 '+money(Number(s.system_income)+Number(s.manual_income)):'待同步或核對'}}</small></div>
+            <div class="session-result"><span>盈餘</span><b :class="{negative:reportRowValid(s)&&Number(s.profit)<0}">{{reportRowValid(s)?money(s.profit):'—'}}</b></div>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </section>
+      </div>
+      
+<div v-if="tab==='sessions'||tab==='transfers'">
+ <div class="section-head"><h2>{{tab==='sessions'?'場次帳務':'團主匯款對帳'}}</h2><span class="muted">{{filtered.length}} 場</span></div>
+ <p v-if="tab==='transfers'" class="notice warning">本頁顯示正式待匯款，暫不提供付款確認或沖銷；請於正式試算表核對實際付款。</p>
+ <div v-if="tab==='sessions'" class="filters"><button v-for="p in [{v:'all',t:'全部'},{v:'settled',t:'已結算'},{v:'open',t:'未結算'}]" :key="p.v" :class="{on:filter===p.v}" @click="filter=p.v">{{p.t}}</button></div>
+ <div v-else class="filters"><button v-for="p in [{v:'all',t:'全部'},{v:'pending',t:'待匯款'},{v:'issue',t:'異常'},{v:'zero',t:'無待匯款'}]" :key="p.v" :class="{on:transferFilter===p.v}" @click="transferFilter=p.v">{{p.t}}</button></div>
+ <div v-for="s in filtered" :key="s.session_id" class="card"><button class="cardbtn" @click="open(s)"><div class="cardtop"><div><div class="date">{{s.date}}</div><div class="venue">{{s.venue}}</div></div><span class="pill" :class="{warn:tab==='transfers'&&stateFor(s).type==='issue'}">{{tab==='transfers'?stateFor(s).label:(s.status==='settled'?'已結算':'暫估／未結算')}}</span></div><p v-if="tab==='transfers'&&stateFor(s).reason" class="revenue-warn">{{stateFor(s).reason}}</p><div class="metrics"><div><small>系統收入</small><b>{{amountOrDash(s.system_income)}}</b></div><div><small>場次盈餘</small><b>{{reportRowValid(s)?money(s.profit):'—'}}</b></div><div><small>待匯團主</small><b>{{reportRowValid(s)?amountOrDash(s.due):'—'}}</b></div></div><div v-if="s.breakdown_ready" class="revenue-foot">現金 {{amountOrDash(s.cash_income)}} · 季票 {{s.season_units}} 次 · 月票 {{s.monthly_units}} 次</div></button></div>
+ <p v-if="!filtered.length" class="empty-inline">目前沒有符合條件的場次。</p>
+</div>
+<div v-if="tab==='independent'">
+ <section class="dashboard-section"><div class="section-head"><h2>公積金支出</h2><button class="btn" type="button" @click="newReserveExpense">＋ 新增支出</button></div>
+ <div class="formgroup"><div class="row between"><b>累計支出</b><b>{{reserveReady?money(reserveSpent):'—'}}</b></div></div>
+ <p class="muted">記錄公積金直接支付的共同用品及耗材。原始紀錄保留，不開放直接刪除或覆寫。</p>
+ <p v-if="reserveError" class="error" role="alert">{{reserveError}}</p><p v-if="reserveMessage" class="notice" role="status">{{reserveMessage}}</p><p v-if="reserveLoading" class="muted">讀取支出紀錄…</p>
+ <form v-if="reserveEditing" class="formgroup" @submit.prevent="saveReserveExpense">
+ <div class="field"><label for="expense-date">消費日期</label><input id="expense-date" type="date" v-model="reserveDraft.expense_date" :max="localToday()" min="2020-01-01" required></div>
+ <div class="field"><label for="expense-item">支出項目</label><input id="expense-item" v-model.trim="reserveDraft.item" maxlength="150" required placeholder="例如：球敘耗材"></div>
+ <div class="field"><label for="expense-amount">金額（NT$）</label><input id="expense-amount" type="number" min="1" max="10000000" step="1" v-model="reserveDraft.amount" required></div>
+ <div class="field"><label>付款來源</label><p>公積金直接支付</p></div>
+ <div class="field"><label for="expense-note">備註</label><textarea id="expense-note" v-model.trim="reserveDraft.note" maxlength="500" placeholder="品項明細、收據備查"></textarea></div>
+ <p v-if="reserveDraftValid&&reserveBalance!==null" class="muted">記帳後餘額：{{money(reserveBalance-Number(reserveDraft.amount))}}</p>
+ <div class="row"><button type="button" class="btn outline grow" :disabled="reserveSaving" @click="reserveEditing=false">取消</button><button class="btn grow" :disabled="reserveSaving||!reserveDraftValid||!reserveReady||!sheetFresh">{{reserveSaving?'儲存中…':'確認支出'}}</button></div>
+ </form>
+ <p v-if="reserveReady&&!reserveExpenses.length" class="empty-inline">尚無公積金支出。</p>
+ <div class="card" v-for="e in reserveExpenses" :key="e.id"><div style="padding:16px"><div class="row between"><div><div class="date">{{e.expense_date}}</div><div class="venue">{{e.item}}</div></div><b class="negative">−{{money(e.amount)}}</b></div><p class="muted" style="margin-top:7px">公積金直接支付</p><p v-if="e.note" style="white-space:pre-wrap;overflow-wrap:anywhere">{{e.note}}</p></div></div></section>
+ <section class="dashboard-section"><div class="section-head"><h2>套票與其他收款</h2></div><p class="muted">正式試算表唯讀，不重複計入場次營收。</p>
+ <p v-if="independentError" class="error">{{independentError}}</p><p v-if="independentLoading" class="muted">讀取中…</p><p v-if="independentLoaded" class="formgroup">待轉交套票原款 <b>{{money(pendingPassTotal)}}</b></p>
+ <div class="card" v-for="m in independentItems" :key="'i'+m.row"><div style="padding:16px"><div class="cardtop"><div><div class="date">{{m.date}}</div><div class="venue">{{m.item}}</div></div><b>{{amountOrDash(m.amount)}}</b></div><p v-if="m.notes" class="muted" style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">{{m.notes}}</p><p v-if="m.transfer_status" class="muted">{{transferLabel(m.transfer_status)}} {{m.transferred_on||''}}</p></div></div></section>
+</div><a class="sheetlink" href="https://docs.google.com/spreadsheets/d/16Id5n1FJi9Xc3rRIYPAHRMZ1bJW8H-F3S7QlZGeyp2k/edit" target="_blank" rel="noopener">開啟完整 Google 財務總表 <span>↗</span></a></template></main><nav v-if="loggedIn" class="bottom" aria-label="財務導覽">
+    <button :class="{on:tab==='overview'}" :aria-current="tab==='overview'?'page':null" @click="tab='overview'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>總覽</button>
+    <button :class="{on:tab==='sessions'}" :aria-current="tab==='sessions'?'page':null" @click="tab='sessions'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 15h3"/></svg>場次</button>
+    <button :class="{on:tab==='transfers'}" :aria-current="tab==='transfers'?'page':null" @click="tab='transfers'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>匯款</button>
+    <button :class="{on:tab==='independent'}" :aria-current="tab==='independent'?'page':null" @click="tab='independent'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-5 5h2"/></svg>收支</button>
+  </nav>
+
+
+<div v-if="editing" class="modalback" @click.self="editing=null"><section class="sheet" role="dialog" aria-modal="true" aria-label="場次帳務明細"><div class="sheetbar"><div><b>{{editing.date}}｜{{editing.venue}}</b><p class="muted">正式資料 · 唯讀</p></div><button aria-label="關閉" @click="editing=null">×</button></div><div class="bigsum"><span>本場待匯團主</span><b>{{reportRowValid(editing)?amountOrDash(editing.due):'待核對'}}</b></div>
+ <div class="formgroup"><h3>收入與成本</h3><div class="revenue-lines"><div v-for="k in sessionFields" :key="k[0]"><span>{{k[1]}}</span><b>{{amountOrDash(editing[k[0]])}}</b></div></div><p v-if="editing.notes" class="muted" style="white-space:pre-wrap">{{editing.notes}}</p></div>
+ <div class="formgroup"><h3>團主結算與收款核對</h3><div class="revenue-lines"><div v-for="k in payoutFields" :key="k[0]"><span>{{k[1]}}</span><b>{{amountOrDash(editing[k[0]])}}</b></div></div><p v-if="stateFor(editing).reason" class="revenue-warn">{{stateFor(editing).reason}}</p></div>
+ <p class="notice warning">付款確認、修改與收入同步暫未開放。正式帳務請由試算表管理。</p></section></div></div><script>
+(function(){'use strict';
+const SUPABASE_URL='https://bpaxiozotebbkycwjsup.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_XYOLSLzLlIjiRcKZOSJnZQ_3nHIeHTg';
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const fmt=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:0});
+function parsePhone(raw){let d=String(raw||'').replace(/\D/g,'');if(d.startsWith('886'))d=(d.slice(3).startsWith('0')?'':'0')+d.slice(3);else if(d.length===9&&d.startsWith('9'))d='0'+d;if(!/^09\d{8}$/.test(d))throw Error('請輸入有效的台灣手機號碼');return d;}
+
+const {createApp,ref,computed,onMounted}=Vue;
+const strictInteger=v=>{if(typeof v!=='number'&&(typeof v!=='string'||!/^[-+]?\d+(?:\.0+)?$/.test(v.trim())))return null;const n=Number(v);return Number.isSafeInteger(n)?n:null;};
+function rawDueFor(target,rows){
+ const rowNumber=strictInteger(target?.row);if(rowNumber===null||rowNumber<10||rowNumber>10000)return null;
+ const ordered=rows.filter(r=>strictInteger(r.row)!==null&&strictInteger(r.row)<=rowNumber).sort((a,b)=>Number(a.row)-Number(b.row));
+ if(ordered.length!==rowNumber-9)return null;
+ let reserve=0;
+ for(let i=0;i<ordered.length;i++){
+  const r=ordered[i];if(strictInteger(r.row)!==i+10||r.status!=="settled"||r.breakdown_ready!==true||strictInteger(r.income_difference)!==0||strictInteger(r.manual_review_units??0)!==0)return null;
+  const profit=strictInteger(r.profit);if(profit===null)return null;
+  const share=Math.round(Math.max(0,profit+Math.min(0,reserve))*0.3);
+  reserve+=profit-2*share;
+  if(i===ordered.length-1){
+   if(r.session_id!==target.session_id)return null;
+   const vals=["organizer_advance","paid_organizer","organizer_holds","organizer_fee_offset","ticket_transfer_offset"].map(k=>strictInteger(r[k]));
+   if(vals.some(v=>v===null||v<0))return null;
+   const [advance,paid,holds,offset,ticket]=vals;
+   return share+advance-paid-holds-offset-ticket;
+  }
+ }
+ return null;
+}
+function reserveFromRows(rows){
+ const ordered=rows.filter(r=>strictInteger(r.row)!==null).sort((a,b)=>Number(a.row)-Number(b.row));
+ if(rows.some(r=>r.status==='settled'&&strictInteger(r.row)===null))return null;
+ if(!ordered.length)return 0;
+ let reserve=0;
+ for(let i=0;i<ordered.length;i++){
+  const r=ordered[i];if(strictInteger(r.row)!==i+10||!reportRowValid(r))return null;
+  const profit=strictInteger(r.profit);const share=Math.round(Math.max(0,profit+Math.min(0,reserve))*.3);
+  reserve+=profit-2*share;if(!Number.isSafeInteger(reserve))return null;
+ }
+ return reserve;
+}
+function normalizedReportDate(v){
+ const m=String(v??'').trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(!m)return null;
+ const y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]);if(y<1900||y>9999||mo<1||mo>12||d<1||d>31)return null;
+ const dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;
+ return {year:y,month:mo,day:d,key:[y,String(mo).padStart(2,'0'),String(d).padStart(2,'0')].join('-')};
+}
+function periodContains(v,period,asOf){
+ const d=normalizedReportDate(v),now=normalizedReportDate(asOf);if(!d||!now||d.key>now.key)return false;
+ if(period==='all')return true;if(d.year!==now.year)return false;
+ if(period==='year')return true;if(period==='quarter')return Math.floor((d.month-1)/3)===Math.floor((now.month-1)/3);
+ return d.month===now.month;
+}
+function reportRowValid(s){
+ return !!s&&s.status==='settled'&&s.breakdown_ready===true&&strictInteger(s.income_difference)===0&&strictInteger(s.manual_review_units??0)===0&&['system_income','manual_income','profit'].every(k=>strictInteger(s[k])!==null);
+}
+function summarizeReport(rows){
+ return rows.reduce((a,s)=>{if(!reportRowValid(s)){a.excluded++;return a;}const revenue=Number(s.system_income)+Number(s.manual_income),profit=Number(s.profit);a.count++;a.revenue+=revenue;a.profit+=profit;a.cost+=revenue-profit;return a;},{count:0,revenue:0,profit:0,cost:0,excluded:0});
+}
+function sumOverallDue(rows){
+ return rows.filter(s=>s.status==='settled').reduce((a,s)=>{const due=strictInteger(s.due);if(!reportRowValid(s)||due===null||due<0){a.excluded++;return a;}a.amount+=due;return a;},{amount:0,excluded:0});
+}
+
+createApp({setup(){
+ const booting=ref(true),loggedIn=ref(false),working=ref(false),loading=ref(false),error=ref(''),phone=ref(''),password=ref(''),tab=ref('overview'),filter=ref('all'),transferFilter=ref('all'),items=ref([]),sheetFresh=ref(false),updatedAt=ref(''),reportAsOf=ref(''),reportPeriod=ref('month'),editing=ref(null);
+ const independentItems=ref([]),independentLoaded=ref(false),independentLoading=ref(false),independentError=ref('');
+ const reserveExpenses=ref([]),reserveLoading=ref(false),reserveReady=ref(false),reserveEditing=ref(false),reserveSaving=ref(false),reserveError=ref(''),reserveMessage=ref(''),reserveDraft=ref({});
+ let generation=0,request=0;
+ const localToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const money=v=>'NT$'+fmt.format(Number(v||0)),amountOrDash=v=>strictInteger(v)===null?'—':money(v);
+ const periodOptions=[{label:'本月',value:'month'},{label:'本季',value:'quarter'},{label:'本年',value:'year'},{label:'全部',value:'all'}];
+ const reportRows=computed(()=>items.value.filter(s=>s.status==='settled'&&periodContains(s.date,reportPeriod.value,reportAsOf.value)).sort((a,b)=>normalizedReportDate(b.date).key.localeCompare(normalizedReportDate(a.date).key)));
+const reportStats=computed(()=>summarizeReport(reportRows.value));
+const overallDue=computed(()=>sumOverallDue(items.value));
+const reportUndated=computed(()=>items.value.filter(s=>s.status==='settled'&&!normalizedReportDate(s.date)).length);
+const reportRangeLabel=computed(()=>{const d=normalizedReportDate(reportAsOf.value);if(!d)return '';if(reportPeriod.value==='all')return '全部期間';if(reportPeriod.value==='year')return d.year+' 年';if(reportPeriod.value==='quarter')return d.year+' 年第 '+(Math.floor((d.month-1)/3)+1)+' 季';return d.year+' 年 '+d.month+' 月';});
+const reportDateParts=v=>normalizedReportDate(v)||{month:'—',day:'—'};
+
+ const reserveBase=computed(()=>reserveFromRows(items.value)),reserveSpent=computed(()=>reserveExpenses.value.reduce((n,e)=>n+Number(e.amount),0)),reserveBalance=computed(()=>sheetFresh.value&&reserveReady.value&&reserveBase.value!==null?reserveBase.value-reserveSpent.value:null);
+ const pendingPassTotal=computed(()=>independentItems.value.filter(x=>x.origin==='system'&&x.transfer_status==='pending').reduce((v,x)=>v+Number(x.amount||0),0)),unknownPassCount=computed(()=>independentItems.value.filter(x=>x.origin==='system'&&!x.transfer_status).length);
+ const transferLabel=s=>({pending:'待轉交',transferred:'已轉交團主',direct:'團主直接收款',self_use:'團主自用'})[s]||'尚未確認';
+ function stateFor(s){if(!sheetFresh.value||!s)return {type:'unknown',label:'待讀取',reason:''};if(s.status!=='settled')return {type:'open',label:'未結算',reason:''};if(!reportRowValid(s))return {type:'issue',label:'待核對',reason:'收入尚未核對'};const raw=rawDueFor(s,items.value),due=strictInteger(s.due),n=['cash_collected','organizer_holds','organizer_fee_offset','ticket_transfer_offset','system_income','manual_income'].map(k=>strictInteger(s[k]));if(raw===null||due===null||n.some(v=>v===null)||n[0]+n[1]+n[2]+n[3]!==n[4]+n[5])return {type:'issue',label:'待核對',reason:'分帳資料不完整或收款差額不為零'};if(raw<0)return {type:'issue',label:'溢付',reason:'溢付 '+money(-raw)};if(raw!==due)return {type:'issue',label:'待核對',reason:'應匯金額與分帳公式不一致'};return due===0?{type:'zero',label:'無待匯款',reason:''}:{type:'pending',label:'待匯款',reason:''}}
+ const anomalyRows=computed(()=>items.value.filter(s=>stateFor(s).type==='issue')),zeroPendingRows=computed(()=>items.value.filter(s=>stateFor(s).type==='zero'));
+ const filtered=computed(()=>items.value.filter(s=>tab.value==='transfers'?s.status==='settled'&&(transferFilter.value==='all'||stateFor(s).type===transferFilter.value):filter.value==='all'||(filter.value==='settled'?s.status==='settled':s.status!=='settled')));
+ const sessionFields=[['system_income','系統收入'],['cash_income','現金／轉帳認列'],['season_income','季票核銷'],['monthly_income','月票核銷'],['other_package_income','其他套票'],['manual_income','特殊收入'],['venue_cost','場地租金'],['extra_cost','其他支出'],['profit','場次盈餘']];
+ const payoutFields=[['organizer_advance','團主代墊'],['paid_organizer','正式已支付團主'],['organizer_holds','團主持有款'],['organizer_fee_offset','團主球費抵扣'],['cash_collected','我持有的本場款'],['ticket_transfer_offset','套票抵扣'],['income_difference','收入檢核差額'],['personal_fee','我的球費'],['personal_prepaid','我已繳／套票核銷']];
+ const open=s=>{editing.value={...s}};
+ async function invoke(action){if(!['read','independent_read'].includes(action))throw Error('正式試算表唯讀');const r=await client.functions.invoke('finance-sheet',{body:{action}});if(r.error){let message=r.error.message;try{const b=await r.error.context?.json();message=b?.error||message}catch{}throw Error(message||'無法讀取財務資料')}if(!r.data?.ok)throw Error(r.data?.error||'讀取失敗');return r.data}
+ async function verifyAdmin(){const a=await client.auth.getUser();if(a.error||!a.data?.user?.id)throw Error('請重新登入');const p=await client.from('players').select('role,account_status').eq('auth_user_id',a.data.user.id).single();if(p.error||p.data?.role!=='admin'||p.data?.account_status!=='active')throw Error('需要管理員權限');}
+ async function refreshCurrent(){if(!loggedIn.value||loading.value)return;const seq=++request,gen=generation;const current=()=>seq===request&&gen===generation&&loggedIn.value;loading.value=true;sheetFresh.value=false;reserveReady.value=false;independentLoaded.value=false;reserveLoading.value=true;independentLoading.value=true;error.value='';reserveError.value='';independentError.value='';items.value=[];reserveExpenses.value=[];independentItems.value=[];
+ try{await verifyAdmin();if(!current())return;
+ const [a,b,c]=await Promise.allSettled([invoke('read'),client.from('finance_reserve_expenses').select('id,expense_date,item,amount,payer,note,created_at').order('expense_date',{ascending:false}).order('created_at',{ascending:false}).limit(1000),invoke('independent_read')]);if(!current())return;
+ if(a.status==='fulfilled'&&Array.isArray(a.value.items)&&Number.isFinite(Number(a.value.finance_version))&&Number(a.value.finance_version)>=8){items.value=a.value.items.sort((a,b)=>String(b.date).localeCompare(String(a.date)));sheetFresh.value=true;updatedAt.value=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});reportAsOf.value=localToday()}else error.value='無法完整讀取正式場次，請重新整理。';
+ if(b.status==='fulfilled'&&!b.value.error&&Array.isArray(b.value.data)&&b.value.data.length<1000&&!b.value.data.some(e=>strictInteger(e.amount)===null||Number(e.amount)<=0||e.payer!=='reserve')){reserveExpenses.value=b.value.data;reserveReady.value=true}else reserveError.value='公積金支出讀取失敗，請重新整理。';
+ if(c.status==='fulfilled'&&Array.isArray(c.value.items)&&c.value.transfer_supported===true){independentItems.value=c.value.items;independentLoaded.value=true}else independentError.value='收支資料待同步。';
+ }catch(e){if(current()){error.value=e.message;loggedIn.value=false;await client.auth.signOut()}}finally{if(seq===request){loading.value=false;reserveLoading.value=false;independentLoading.value=false}}
+ }
+ async function login(){if(working.value)return;working.value=true;error.value='';try{const a=await client.auth.signInWithPassword({email:parsePhone(phone.value)+'@pickle.example.com',password:password.value});if(a.error)throw a.error;await verifyAdmin();loggedIn.value=true;password.value='';await refreshCurrent()}catch(e){await client.auth.signOut();loggedIn.value=false;error.value=e.message||'登入失敗'}finally{working.value=false}}
+ async function logout(){++generation;++request;loggedIn.value=false;sheetFresh.value=false;reserveReady.value=false;independentLoaded.value=false;loading.value=false;reserveLoading.value=false;independentLoading.value=false;items.value=[];reserveExpenses.value=[];independentItems.value=[];editing.value=null;reserveEditing.value=false;reserveDraft.value={};error.value='';reserveMessage.value='';await client.auth.signOut()}
+ function newReserveExpense(){if(reserveSaving.value)return;reserveDraft.value={id:crypto.randomUUID(),expense_date:localToday(),item:'',amount:'',payer:'reserve',note:''};reserveEditing.value=true;reserveMessage.value='';reserveError.value=''}
+ const reserveDraftValid=computed(()=>{const d=reserveDraft.value,n=strictInteger(d.amount);return !!normalizedReportDate(d.expense_date)&&d.expense_date>='2020-01-01'&&d.expense_date<=localToday()&&typeof d.item==='string'&&d.item.trim().length>0&&d.item.length<=150&&n!==null&&n>=1&&n<=10000000&&String(d.note||'').length<=500;});
+ async function saveReserveExpense(){if(!loggedIn.value||reserveSaving.value||!reserveDraftValid.value||!reserveReady.value||reserveBalance.value===null)return;const d={...reserveDraft.value,amount:Number(reserveDraft.value.amount)};if(!window.confirm('確認公積金已直接支付 '+money(d.amount)+'？此為正式支出紀錄，不會執行匯款。'+(reserveBalance.value<d.amount?' 公積金將為負數。':'')))return;reserveSaving.value=true;reserveError.value='';const gen=generation;try{await verifyAdmin();if(gen!==generation)return;const r=await client.from('finance_reserve_expenses').insert(d).select('id').single();if(r.error){const existing=await client.from('finance_reserve_expenses').select('id,expense_date,item,amount,payer,note').eq('id',d.id).maybeSingle();if(existing.error||!existing.data||['expense_date','item','amount','payer','note'].some(k=>existing.data[k]!==d[k]))throw Error('未確認儲存。請先重新整理，勿重複新增。')}if(gen!==generation)return;reserveEditing.value=false;await refreshCurrent();if(gen===generation)reserveMessage.value='已記錄正式公積金支出。'}catch(e){if(gen===generation)reserveError.value=e.message||'支出儲存失敗'}finally{reserveSaving.value=false}}
+ onMounted(async()=>{try{const s=await client.auth.getSession();if(s.data?.session){await verifyAdmin();loggedIn.value=true;await refreshCurrent()}}catch(e){await client.auth.signOut();error.value=e.message||'請登入'}finally{booting.value=false}});
+ return {booting,loggedIn,working,loading,error,phone,password,tab,filter,transferFilter,items,sheetFresh,updatedAt,reportAsOf,reportPeriod,editing,independentItems,independentLoaded,independentLoading,independentError,reserveExpenses,reserveLoading,reserveReady,reserveEditing,reserveSaving,reserveError,reserveMessage,reserveDraft,reserveDraftValid,localToday,money,amountOrDash,periodOptions,reportRows,reportStats,overallDue,reportUndated,reportRangeLabel,reportDateParts,reportRowValid,reserveBase,reserveSpent,reserveBalance,pendingPassTotal,unknownPassCount,transferLabel,stateFor,anomalyRows,zeroPendingRows,filtered,sessionFields,payoutFields,open,refreshCurrent,login,logout,newReserveExpense,saveReserveExpense};
+}}).mount('#finance-app');
+})();</script></body></html>
