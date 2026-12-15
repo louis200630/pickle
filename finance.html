@@ -209,6 +209,35 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
       <div v-if="editing.status!=='settled'" class="notice warning">暫估金額，尚非正式應付款。</div>
       <form @submit.prevent="save">
         <div class="formgroup"><h3>本場收入與成本</h3>
+          <details class="inline-details">
+            <summary>常用場租與球費</summary>
+            <p v-if="assistLoading" class="muted" role="status">讀取場次資料…</p>
+            <p v-if="assistError" class="revenue-warn" role="alert">{{assistError}}</p>
+            <template v-if="assistSession">
+              <p class="muted">{{assistSession.venue}} · {{assistHours}} 小時</p>
+              <div class="formgrid">
+                <div class="field"><label for="assist-courts">場地數</label><select id="assist-courts" v-model.number="assistCourts" @change="selectPreset"><option :value="0">請選擇</option><option v-for="n in 8" :key="n" :value="n">{{n}} 面</option></select></div>
+                <div class="field"><label for="assist-rent">常用場租（總額）</label><input id="assist-rent" type="number" min="0" step="1" v-model.number="assistRent" :disabled="!assistCourts" placeholder="輸入金額"></div>
+              </div>
+              <div class="field"><label for="assist-payer">場租代墊人</label><select id="assist-payer" v-model="assistPayer"><option value="organizer">團主</option><option value="self">我</option></select></div>
+              <p class="muted">常用設定僅存於此瀏覽器。</p>
+              <div class="row" style="flex-wrap:wrap;margin-top:10px">
+                <button type="button" class="btn outline grow" :disabled="!validPreset" @click="rememberPreset">記住設定</button>
+                <button type="button" class="btn secondary grow" :disabled="!validPreset || working" @click="applyRent">帶入場租</button>
+              </div>
+              <p v-if="assistNotice" class="muted" role="status">{{assistNotice}}</p>
+              <div class="inline-details">
+                <div class="field"><label for="assist-organizer">本場團主</label><select id="assist-organizer" v-model="assistOrganizer"><option value="">請選擇</option><option v-for="p in assistPeople" :key="p.id" :value="p.id" :disabled="p.id===assistMe">{{p.nickname}}</option></select></div>
+                <div class="row between"><span>我的球費（登入帳號）</span><b>{{ownFee.amount===null?'待核對':money(ownFee.amount)}}</b></div>
+                <p v-if="ownFee.reason" class="muted">{{ownFee.reason}}</p>
+                <button type="button" class="btn secondary" style="width:100%;margin-top:10px" :disabled="ownFee.amount===null || working" @click="applyOwnFee">帶入我的球費</button>
+                <div class="row between" style="margin-top:16px"><span>團主球費</span><b>{{hostFee.amount===null?'待核對':money(hostFee.amount)}}</b></div>
+                <p v-if="hostFee.reason" class="muted">{{hostFee.reason}}</p>
+                <p class="muted" style="margin-top:8px">僅未另行收款的球費可抵扣。</p>
+                <button type="button" class="btn secondary" style="width:100%;margin-top:10px" :disabled="hostFee.amount===null || working" @click="applyHostFee">確認帶入團主球費抵扣</button>
+              </div>
+            </template>
+          </details>
           <div class="formgrid">
             <div class="field"><label>場地租金</label><input type="number" min="0" step="1" v-model="draft.venue_cost"></div>
             <div class="field"><label>其他支出</label><input type="number" min="0" step="1" v-model="draft.extra_cost"></div>
@@ -294,6 +323,37 @@ setup(){
 const booting=ref(true),loggedIn=ref(false),loading=ref(false),working=ref(false),syncing=ref(false),syncStatus=ref(''),error=ref('');
 const phone=ref(''),password=ref(''),tab=ref('overview'),filter=ref('all'),items=ref([]),updatedAt=ref('');
 const editing=ref(null),draft=ref({}),original=ref({});
+const assistLoading=ref(false),assistError=ref(''),assistNotice=ref(''),assistSession=ref(null),assistCourts=ref(0),assistRent=ref(''),assistPayer=ref('organizer'),assistPeople=ref([]),assistMe=ref(''),assistOrganizer=ref(''),assistBookings=ref([]),assistEntries=ref([]);
+let assistRequest=0;
+const assistHours=computed(()=>assistSession.value?(new Date(assistSession.value.end_at)-new Date(assistSession.value.start_at))/3600000:0);
+const presetKey=()=>JSON.stringify([String(assistSession.value?.venue||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase(),assistHours.value,Number(assistCourts.value)]);
+const storageKey=()=> 'court-frost-finance-presets-v1:'+assistMe.value;
+function readPresets(){try{if(!assistMe.value)return {};const x=JSON.parse(localStorage.getItem(storageKey())||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}catch(_){return {};}}
+const validPreset=computed(()=>!!assistMe.value&&!!assistSession.value&&Number.isFinite(assistHours.value)&&assistHours.value>0&&Number.isInteger(Number(assistCourts.value))&&Number(assistCourts.value)>=1&&Number(assistCourts.value)<=8&&assistRent.value!==''&&assistRent.value!==null&&Number.isSafeInteger(Number(assistRent.value))&&Number(assistRent.value)>=0&&Number(assistRent.value)<=10000000);
+function selectPreset(){const x=readPresets()[presetKey()];assistRent.value=x&&Number.isSafeInteger(x.rent)&&x.rent>=0?x.rent:'';assistPayer.value=x?.payer==='self'?'self':'organizer';assistNotice.value=x?'已找到常用設定，確認後帶入草稿。':'';}
+function rememberPreset(){if(!validPreset.value)return;try{const all=readPresets();all[presetKey()]={rent:Number(assistRent.value),payer:assistPayer.value};localStorage.setItem(storageKey(),JSON.stringify(all));assistNotice.value='已記住此場館、時數及場地數設定。';}catch(_){assistNotice.value='瀏覽器無法儲存設定；仍可帶入本場。';}}
+function applyRent(){if(!validPreset.value||!editing.value||working.value)return;const rent=Number(assistRent.value);if((Number(draft.value.venue_cost||0)!==0&&Number(draft.value.venue_cost)!==rent)||(Number(draft.value.organizer_advance||0)!==0&&Number(draft.value.organizer_advance)!==(assistPayer.value==='organizer'?rent:0))){if(!window.confirm('帶入將取代本場草稿的場租及團主代墊，確定繼續？'))return;}draft.value.venue_cost=rent;draft.value.organizer_advance=assistPayer.value==='organizer'?rent:0;assistNotice.value='已帶入草稿，尚未儲存。';}
+function feeFor(id){const unknown=reason=>({amount:null,reason});if(!id)return unknown('請確認球員身分。');if(!assistSession.value)return unknown('尚未讀取場次。');if(assistSession.value.status!=='settled')return unknown('未結算場次，請人工核對。');const b=assistBookings.value.filter(x=>x.player_id===id&&x.status==='active');if(b.length!==1||Number(b[0].party_size)!==1)return unknown('無唯一單人報名，請人工核對。');const rows=assistEntries.value.filter(x=>x.booking_id===b[0].id);if(rows.length!==1)return unknown('收款紀錄不唯一，請人工核對。');const e=rows[0];if(e.player_id!==id||e.status!=='confirmed'||e.entry_kind!=='standard'||e.correction_for_entry_id||Number(e.package_delta)!==0||e.recognition_total!==null||!Number.isSafeInteger(e.amount)||e.amount<0)return unknown('套票、混合付款或特殊收款，請人工核對。');return {amount:e.amount,reason:''};}
+const ownFee=computed(()=>feeFor(assistMe.value));
+const hostFee=computed(()=>feeFor(assistOrganizer.value));
+function applyOwnFee(){const amount=ownFee.value.amount;if(amount===null||!editing.value||working.value)return;if((Number(draft.value.personal_fee||0)!==0&&Number(draft.value.personal_fee)!==amount)||(Number(draft.value.personal_prepaid||0)!==0&&Number(draft.value.personal_prepaid)!==amount)){if(!window.confirm('取代本場草稿的個人球費及已繳金額？'))return;}draft.value.personal_fee=amount;draft.value.personal_prepaid=amount;}
+function applyHostFee(){const amount=hostFee.value.amount;if(amount===null||!editing.value||working.value||assistOrganizer.value===assistMe.value)return;if(!window.confirm('確認此球費尚未列入代收或團主持有款，並以本場球費抵扣？'))return;draft.value.organizer_fee_offset=amount;}
+async function loadAssist(sessionId){
+ const seq=++assistRequest;assistLoading.value=true;assistError.value='';assistNotice.value='';assistSession.value=null;assistCourts.value=0;assistRent.value='';assistPayer.value='organizer';assistPeople.value=[];assistMe.value='';assistOrganizer.value='';assistBookings.value=[];assistEntries.value=[];
+ const current=()=>seq===assistRequest&&editing.value?.session_id===sessionId&&loggedIn.value;
+ try{const auth=await client.auth.getUser();if(auth.error||!auth.data?.user?.id)throw Error('請重新登入。');
+ const who=await client.from('players').select('id,role,account_status').eq('auth_user_id',auth.data.user.id).single();if(who.error||who.data?.role!=='admin'||who.data?.account_status!=='active')throw Error('需要管理員權限。');
+ const results=await Promise.all([
+ client.from('sessions').select('id,venue,start_at,end_at,status').eq('id',sessionId).single(),
+ client.from('players').select('id,nickname').eq('role','admin').eq('account_status','active').order('nickname'),
+ client.from('bookings').select('id,player_id,status,party_size').eq('session_id',sessionId).eq('status','active'),
+ client.from('financial_entries').select('id,booking_id,player_id,amount,package_delta,status,entry_kind,recognition_total,correction_for_entry_id').eq('session_id',sessionId).not('booking_id','is',null)
+ ]);
+ if(!current())return;if(results.some(x=>x.error)||!results[0].data)throw Error('無法讀取場次或球費，請手動填寫。');
+ if(results.slice(1).some(x=>!Array.isArray(x.data)||x.data.length>=1000))throw Error('資料不完整，請人工核對。');
+ assistMe.value=who.data.id;assistSession.value=results[0].data;assistPeople.value=results[1].data;assistBookings.value=results[2].data;assistEntries.value=results[3].data;
+ }catch(e){if(current())assistError.value=e.message||'讀取失敗，請手動填寫。';}finally{if(current())assistLoading.value=false;}
+}
  const independentItems=ref([]),independentLoading=ref(false),independentLoaded=ref(false),independentError=ref(''),independentEditing=ref(false),transferEditing=ref(null),transferDraft=ref({status:'',date:''});
  const memoDraft=ref({date:'',item:'',amount:'',notes:''}),memoOriginal=ref(null);
 const money=v=>'NT$'+fmt.format(Number(v||0));
@@ -385,7 +445,7 @@ function newIndependent(){
   }catch(e){error.value=e.message||'登入失敗';}finally{working.value=false;}
 }
 async function logout(){await client.auth.signOut();loggedIn.value=false;items.value=[];independentItems.value=[];independentLoaded.value=false;transferEditing.value=null;error.value='';independentError.value='';editing.value=null;independentEditing.value=false;}
-function open(s){editing.value={...s};draft.value=Object.fromEntries(KEYS.map(k=>[k,(k==='cash_collected' && s[k]===null)?'':(s[k]??(k==='notes'?'':0))]));original.value={...draft.value};error.value='';syncStatus.value='';}
+function open(s){editing.value={...s};draft.value=Object.fromEntries(KEYS.map(k=>[k,(k==='cash_collected' && s[k]===null)?'':(s[k]??(k==='notes'?'':0))]));original.value={...draft.value};error.value='';syncStatus.value='';loadAssist(s.session_id);}
  async function syncSettledFinance(){
    if(!editing.value||editing.value.status!=='settled'||syncing.value||working.value||hasChanges.value)return;
    const sessionId=editing.value.session_id;
@@ -416,7 +476,7 @@ onMounted(async()=>{
   catch(e){error.value='請重新登入';}
   booting.value=false;if(loggedIn.value){await load();await loadIndependent();}
 });
-return {booting,loggedIn,loading,working,syncing,syncStatus,error,phone,password,tab,filter,items,updatedAt,editing,draft,original,filtered,totals,money,hasChanges,reconcileDiff,pendingPassTotal,unknownPassCount,independentLoaded,transferLabel,transferEditing,transferDraft,openTransfer,saveTransfer,load,login,logout,open,save,syncSettledFinance,independentItems,independentLoading,independentError,independentEditing,memoDraft,memoOriginal,independentCanSave,loadIndependent,newIndependent,editIndependent,saveIndependent};
+return {assistLoading,assistError,assistNotice,assistSession,assistHours,assistCourts,assistRent,assistPayer,assistPeople,assistMe,assistOrganizer,validPreset,ownFee,hostFee,selectPreset,rememberPreset,applyRent,applyOwnFee,applyHostFee,booting,loggedIn,loading,working,syncing,syncStatus,error,phone,password,tab,filter,items,updatedAt,editing,draft,original,filtered,totals,money,hasChanges,reconcileDiff,pendingPassTotal,unknownPassCount,independentLoaded,transferLabel,transferEditing,transferDraft,openTransfer,saveTransfer,load,login,logout,open,save,syncSettledFinance,independentItems,independentLoading,independentError,independentEditing,memoDraft,memoOriginal,independentCanSave,loadIndependent,newIndependent,editIndependent,saveIndependent};
 }
 }).mount('#finance-app');
 })();
