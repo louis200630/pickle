@@ -126,7 +126,8 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
       <div v-if="tab==='sessions' || tab==='transfers'">
         <div class="section-head"><h2>{{tab==='sessions'?'場次帳務':'團主匯款對帳'}}</h2><span class="pill">{{filtered.length}} 場</span></div>
         <div class="filters" v-if="tab==='sessions'"><button :class="{on:filter==='all'}" @click="filter='all'">全部</button><button :class="{on:filter==='settled'}" @click="filter='settled'">已結算</button><button :class="{on:filter==='open'}" @click="filter='open'">未結算</button></div>
-        <div class="notice" v-if="tab==='transfers'">結算款僅含代墊與分潤；套票原款另於收款紀錄確認。</div>
+        <div v-if="tab==='transfers'" class="notice warning">匯款流程測試中；測試紀錄不影響 Google Sheets 或正式待匯金額。套票原款另行轉交。</div>
+        <div v-if="tab==='transfers' && previewLogError" class="error">{{previewLogError}}</div>
         <div class="card" v-for="s in filtered" :key="s.row"><button class="cardbtn" @click="open(s)">
           <div class="cardtop"><div><div class="date">{{s.date}}</div><div class="venue">{{s.venue}}</div></div><span class="pill" :class="{warn:s.status!=='settled'}">{{s.status==='settled'?'已結算':'暫估／未結算'}}</span></div>
           <div class="metrics"><div><small>系統收入</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.system_income)}}</b></div><div><small>場次盈餘</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.profit)}}</b></div><div><small>待匯團主</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.due)}}</b></div></div>
@@ -134,6 +135,18 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
           <div v-else class="revenue-foot">{{s.status==='settled'?'收入分類待同步':'暫估資料，可能與即時報名不同'}}</div>
         </button></div>
         <div v-if="!filtered.length" class="center">目前沒有符合條件的場次。</div>
+        <div v-if="tab==='transfers'">
+          <div class="section-head"><h2>測試匯款紀錄</h2><span class="muted">{{previewEvents.length}} 筆</span></div>
+          <div v-if="!previewLogReady" class="center">尚未讀取測試紀錄</div>
+          <div v-else-if="!previewEvents.length" class="center">尚無測試紀錄</div>
+          <div v-for="e in previewEvents" :key="e.id" class="card">
+            <button type="button" class="cardbtn" :disabled="!items.some(s=>s.session_id===e.session_id)" @click="openPreviewEvent(e)">
+              <div class="cardtop"><div><div class="date">{{e.payment_date}}</div><div class="venue">{{previewSessionLabel(e.session_id)}}</div></div><span class="pill" :class="{gray:e.kind==='reverse'}">{{e.kind==='reverse'?'測試沖銷':'測試確認'}}</span></div>
+              <div class="row between" style="margin-top:10px"><b>{{e.kind==='reverse'?'−':''}}{{money(e.amount)}}</b><span class="muted">{{previewActors[e.actor_id]||'管理員'}}</span></div>
+              <p v-if="e.reason" class="muted" style="margin-top:8px;overflow-wrap:anywhere">{{e.reason}}</p>
+            </button>
+          </div>
+        </div>
       </div>
       <div v-if="tab==='independent'">
         <div class="section-head"><h2>獨立收款紀錄</h2><button class="btn" style="min-height:38px;padding:8px 14px;font-size:12px" @click="newIndependent">＋ 新增紀錄</button></div>
@@ -175,9 +188,39 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
       <div class="sheetbar"><div><b>{{editing.date}}｜{{editing.venue}}</b><div class="muted">{{editing.status==='settled'?'已結算':'未結算・目前為暫估'}}</div></div><button aria-label="關閉" @click="editing=null">×</button></div>
       <div class="bigsum"><span>{{editing.status==='settled'?'本場待匯團主':'預估待匯團主'}}</span><b>{{editing.status==='settled'&&!editing.breakdown_ready?'待同步':money(editing.due)}}</b></div>
       <div class="formgroup" v-if="editing.status==='settled'">
-        <div class="row between"><b>待轉交套票原款</b><b>{{independentLoaded?money(pendingPassTotal):'尚未讀取'}}</b></div>
-        <div class="row between" style="margin-top:10px" v-if="independentLoaded && editing.breakdown_ready && editing.income_difference===0"><b>合併轉交試算</b><b>{{money(Number(editing.due||0)+pendingPassTotal)}}</b></div>
-        <p class="revenue-foot">請核對本次套票款；匯款後至收款紀錄確認轉交日期。</p>
+        <h3>單場匯款確認（測試）</h3>
+        <p class="muted">單場全額，與套票原款分開。測試不會更新正式帳務。</p>
+        <div v-if="!previewLogReady" class="revenue-warn">測試紀錄未讀取，請重新整理。</div>
+        <div v-else-if="currentPreviewPayment" style="margin-top:12px">
+          <div class="row between"><b>測試已確認</b><b>{{money(currentPreviewPayment.amount)}}</b></div>
+          <p class="muted">{{currentPreviewPayment.payment_date}} · {{previewActors[currentPreviewPayment.actor_id]||'管理員'}}</p>
+          <details class="inline-details">
+            <summary>沖銷測試紀錄</summary>
+            <div class="field"><label for="preview-reversal">沖銷原因</label><textarea id="preview-reversal" v-model.trim="previewDraft.reason" maxlength="500" placeholder="必填"></textarea></div>
+            <label class="row" style="align-items:flex-start;font-size:15px"><input type="checkbox" v-model="previewDraft.ack" style="width:18px;height:18px;flex:none">確認保留原紀錄，新增沖銷</label>
+            <button type="button" class="btn outline" style="width:100%;margin-top:12px" :disabled="working || syncing || !previewDraft.ack || !previewDraft.reason.trim()" @click="recordPreviewTransfer('reverse')">確認測試沖銷</button>
+          </details>
+        </div>
+        <div v-else-if="previewBlockReason" class="revenue-warn">{{previewBlockReason}}</div>
+        <template v-else>
+          <div class="row between" style="margin-top:14px"><span>本次全額</span><b style="font-size:21px">{{money(editing.due)}}</b></div>
+          <div class="field"><label for="preview-payment-date">匯款日期（測試）</label><input id="preview-payment-date" type="date" v-model="previewDraft.date" :max="localToday()" required></div>
+          <div class="field"><label for="preview-payment-note">備註（選填）</label><input id="preview-payment-note" v-model.trim="previewDraft.reason" maxlength="500" placeholder="例如：測試匯款"></div>
+          <label class="row" style="align-items:flex-start;font-size:15px"><input type="checkbox" v-model="previewDraft.ack" style="width:18px;height:18px;flex:none">模擬已完成本場全額匯款</label>
+          <button type="button" class="btn" style="width:100%;margin-top:12px" :disabled="working || syncing || !previewDraft.ack || !previewDraft.date" @click="recordPreviewTransfer('confirm')">確認測試付款</button>
+        </template>
+        <p v-if="previewActionMessage" class="muted" role="status" style="margin-top:10px">{{previewActionMessage}}</p>
+        <p v-if="previewActionError" class="revenue-warn" role="alert">{{previewActionError}}</p>
+        <div v-if="currentPreviewEvents.length" class="inline-details">
+          <details><summary>本場測試歷史（{{currentPreviewEvents.length}}）</summary>
+            <div v-for="e in currentPreviewEvents" :key="e.id" style="padding:10px 0;border-bottom:1px solid var(--border)">
+              <div class="row between"><span>{{e.kind==='reverse'?'沖銷':'確認'}}</span><b>{{e.kind==='reverse'?'−':''}}{{money(e.amount)}}</b></div>
+              <p class="muted">{{e.payment_date}} · {{previewActors[e.actor_id]||'管理員'}}</p>
+              <p v-if="e.reason" class="muted">{{e.reason}}</p>
+            </div>
+          </details>
+        </div>
+        <button type="button" class="btn secondary" style="width:100%;margin-top:12px" :disabled="working || syncing" @click="editing=null;tab='independent';loadIndependent()">套票原款另行轉交</button>
       </div>
       <div class="row between" style="padding:0 1px 5px"><span class="muted">系統自動收入</span><b>{{money(editing.system_income)}}</b></div>
       <details v-if="editing.status==='settled'" class="formgroup" :open="!editing.breakdown_ready || editing.income_difference!==0 || !!editing.manual_review_units || !!syncStatus">
@@ -251,7 +294,7 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
         <div class="formgroup"><h3>團主結算</h3>
           <div class="formgrid">
             <div class="field"><label>團主代墊（如場租）</label><input type="number" min="0" step="1" v-model="draft.organizer_advance"><button type="button" class="btn secondary" style="width:100%;min-height:31px;padding:5px;margin-top:5px;font-size:11px" @click="draft.organizer_advance=draft.venue_cost">帶入場租</button></div>
-            <div class="field"><label>已付結算款</label><input type="number" min="0" step="1" v-model="draft.paid_organizer"></div>
+            <div class="field"><label>正式已付結算款（唯讀）</label><input type="number" min="0" step="1" v-model="draft.paid_organizer" readonly></div>
             <div class="field"><label>團主持有本場款（含提前轉交）</label><input type="number" min="0" step="1" v-model="draft.organizer_holds"></div>
             <div class="field"><label>團主本場球費抵扣</label><input type="number" min="0" step="1" v-model="draft.organizer_fee_offset"></div>
           </div>
@@ -323,6 +366,52 @@ setup(){
 const booting=ref(true),loggedIn=ref(false),loading=ref(false),working=ref(false),syncing=ref(false),syncStatus=ref(''),error=ref('');
 const phone=ref(''),password=ref(''),tab=ref('overview'),filter=ref('all'),items=ref([]),updatedAt=ref('');
 const editing=ref(null),draft=ref({}),original=ref({});
+const previewEvents=ref([]),previewActors=ref({}),previewLogReady=ref(false),previewLogError=ref(''),previewActionMessage=ref(''),previewActionError=ref(''),previewDraft=ref({date:'',reason:'',ack:false}),sheetFresh=ref(false);
+let previewReadSeq=0;
+const currentPreviewEvents=computed(()=>previewEvents.value.filter(e=>e.session_id===editing.value?.session_id));
+function activePreviewEvent(events){const reversed=new Set(events.filter(e=>e.kind==='reverse').map(e=>e.reversal_of));return events.find(e=>e.kind==='confirm'&&!reversed.has(e.id))||null;}
+const currentPreviewPayment=computed(()=>activePreviewEvent(currentPreviewEvents.value));
+const strictInteger=v=>{if(typeof v!=='number'&&(typeof v!=='string'||!/^[-+]?\d+(?:\.0+)?$/.test(v.trim())))return null;const n=Number(v);return Number.isSafeInteger(n)?n:null;};
+function previewEligibility(s){
+ if(!s||s.status!=='settled'||s.breakdown_ready!==true||strictInteger(s.income_difference)!==0||strictInteger(s.manual_review_units??0)!==0)return '正式收入尚未核對。';
+ const n=['cash_collected','organizer_holds','organizer_fee_offset','ticket_transfer_offset','system_income','manual_income'].map(k=>strictInteger(s[k]));
+ if(n.some(x=>x===null)||n.slice(0,4).some(x=>x<0)||n[0]+n[1]+n[2]+n[3]!==n[4]+n[5])return '請先完成收款對帳。';
+ if(strictInteger(s.paid_organizer)!==0)return '已有正式付款紀錄，請人工核對。';
+ if(strictInteger(s.due)===null||strictInteger(s.due)<=0||strictInteger(s.due)>10000000)return '本場無有效應付款。';
+ return '';
+}
+const previewBlockReason=computed(()=>!sheetFresh.value?'請重新整理正式帳務。':hasChanges.value?'請先儲存或取消修改。':previewEligibility(editing.value));
+function previewSessionLabel(id){const s=items.value.find(x=>x.session_id===id);return s?s.date+'｜'+s.venue:'原場次（待同步）';}
+function openPreviewEvent(e){const s=items.value.find(x=>x.session_id===e.session_id);if(s)open(s);}
+async function loadPreviewLog(){
+ const seq=++previewReadSeq;previewLogReady.value=false;previewLogError.value='';
+ if(!loggedIn.value)return false;
+ try{
+  const result=await client.from('finance_transfer_events_preview').select('id,session_id,actor_id,kind,amount,paid_before,payment_date,reason,reversal_of,created_at').order('created_at',{ascending:false}).limit(1000);
+  if(seq!==previewReadSeq||!loggedIn.value)return false;
+  if(result.error||!Array.isArray(result.data)||result.data.length>=1000)throw Error('測試匯款紀錄讀取不完整。');
+  const ids=[...new Set(result.data.map(x=>x.actor_id))];let names={};
+  if(ids.length){const actors=await client.from('players').select('id,nickname').in('id',ids);if(!actors.error&&Array.isArray(actors.data))names=Object.fromEntries(actors.data.map(x=>[x.id,x.nickname]));}
+  if(seq!==previewReadSeq||!loggedIn.value)return false;
+  previewEvents.value=result.data;previewActors.value=names;previewLogReady.value=true;return true;
+ }catch(e){if(seq===previewReadSeq){previewLogError.value=e.message||'測試匯款紀錄讀取失敗。';}return false;}
+}
+async function recordPreviewTransfer(kind){
+ if(!editing.value||!previewLogReady.value||working.value||syncing.value||!previewDraft.value.ack)return;
+ const sid=editing.value.session_id,active=currentPreviewPayment.value,reason=String(previewDraft.value.reason||'').trim();
+ if(kind==='confirm'&&(active||previewBlockReason.value||!previewDraft.value.date))return;
+ if(kind==='reverse'&&(!active||!reason))return;
+ if(!['confirm','reverse'].includes(kind))return;
+ const payload={preview:true,id:crypto.randomUUID(),session_id:sid,kind,acknowledged:true,payment_date:kind==='reverse'?localToday():previewDraft.value.date,reason,...(kind==='confirm'?{expected_amount:strictInteger(editing.value.due)}:{reversal_of:active.id})};
+ working.value=true;previewActionError.value='';previewActionMessage.value='';
+ try{
+  const {data,error:callError}=await client.functions.invoke('finance-transfer-preview',{body:payload});
+  if(callError||!data?.ok||data.preview!==true){let msg=data?.error||'測試紀錄未完成，請核對歷史。';try{const p=await callError?.context?.json();if(p?.error)msg=p.error;}catch(_){}throw Error(msg);}
+  const loaded=await loadPreviewLog();
+  if(editing.value?.session_id===sid){previewDraft.value={date:localToday(),reason:'',ack:false};previewActionMessage.value=loaded?'測試紀錄已建立。':'測試已送出，請重新整理核對紀錄。';}
+ }catch(e){await loadPreviewLog();if(editing.value?.session_id===sid){previewDraft.value.ack=false;previewActionError.value=e.message||'測試紀錄未完成。';}}
+ finally{working.value=false;}
+}
 const assistLoading=ref(false),assistError=ref(''),assistNotice=ref(''),assistSession=ref(null),assistCourts=ref(0),assistRent=ref(''),assistPayer=ref('organizer'),assistPeople=ref([]),assistMe=ref(''),assistOrganizer=ref(''),assistBookings=ref([]),assistEntries=ref([]),cloudPresets=ref([]),presetSaving=ref(false);
 let assistRequest=0;
 const assistHours=computed(()=>assistSession.value?(new Date(assistSession.value.end_at)-new Date(assistSession.value.start_at))/3600000:0);
@@ -402,12 +491,13 @@ async function invoke(body){
 }
 async function load(){
   if(!loggedIn.value)return;
-  loading.value=true;error.value='';
+  loading.value=true;sheetFresh.value=false;error.value='';
   try{
     const data=await invoke({action:'read'});
     if(Number(data.finance_version)<8){items.value=[];throw new Error('財務同步程式尚未更新至 Apps Script v8。請先部署 v8，再重新整理，以免套票抵扣與核對差額讀錯欄位。');}
     items.value=(data.items||[]).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-    updatedAt.value=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+    updatedAt.value=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});sheetFresh.value=true;
+    await loadPreviewLog();
   }catch(e){error.value=e.message;}finally{loading.value=false;}
 }
 async function loadIndependent(){
@@ -465,8 +555,8 @@ function newIndependent(){
     if(error.value.includes('權限')){await client.auth.signOut();loggedIn.value=false;}else await loadIndependent();
   }catch(e){error.value=e.message||'登入失敗';}finally{working.value=false;}
 }
-async function logout(){await client.auth.signOut();loggedIn.value=false;items.value=[];independentItems.value=[];independentLoaded.value=false;transferEditing.value=null;error.value='';independentError.value='';editing.value=null;independentEditing.value=false;}
-function open(s){editing.value={...s};draft.value=Object.fromEntries(KEYS.map(k=>[k,(k==='cash_collected' && s[k]===null)?'':(s[k]??(k==='notes'?'':0))]));original.value={...draft.value};error.value='';syncStatus.value='';loadAssist(s.session_id);}
+async function logout(){await client.auth.signOut();loggedIn.value=false;++previewReadSeq;sheetFresh.value=false;previewEvents.value=[];previewActors.value={};previewLogReady.value=false;previewLogError.value='';items.value=[];independentItems.value=[];independentLoaded.value=false;transferEditing.value=null;error.value='';independentError.value='';editing.value=null;independentEditing.value=false;}
+function open(s){previewDraft.value={date:localToday(),reason:'',ack:false};previewActionError.value='';previewActionMessage.value='';editing.value={...s};draft.value=Object.fromEntries(KEYS.map(k=>[k,(k==='cash_collected' && s[k]===null)?'':(s[k]??(k==='notes'?'':0))]));original.value={...draft.value};error.value='';syncStatus.value='';loadAssist(s.session_id);}
  async function syncSettledFinance(){
    if(!editing.value||editing.value.status!=='settled'||syncing.value||working.value||hasChanges.value)return;
    const sessionId=editing.value.session_id;
@@ -497,7 +587,7 @@ onMounted(async()=>{
   catch(e){error.value='請重新登入';}
   booting.value=false;if(loggedIn.value){await load();await loadIndependent();}
 });
-return {presetSaving,assistLoading,assistError,assistNotice,assistSession,assistHours,assistCourts,assistRent,assistPayer,assistPeople,assistMe,assistOrganizer,validPreset,ownFee,hostFee,selectPreset,rememberPreset,applyRent,applyOwnFee,applyHostFee,booting,loggedIn,loading,working,syncing,syncStatus,error,phone,password,tab,filter,items,updatedAt,editing,draft,original,filtered,totals,money,hasChanges,reconcileDiff,pendingPassTotal,unknownPassCount,independentLoaded,transferLabel,transferEditing,transferDraft,openTransfer,saveTransfer,load,login,logout,open,save,syncSettledFinance,independentItems,independentLoading,independentError,independentEditing,memoDraft,memoOriginal,independentCanSave,loadIndependent,newIndependent,editIndependent,saveIndependent};
+return {previewEvents,previewActors,previewLogReady,previewLogError,previewActionMessage,previewActionError,previewDraft,currentPreviewEvents,currentPreviewPayment,previewBlockReason,previewSessionLabel,openPreviewEvent,recordPreviewTransfer,localToday,presetSaving,assistLoading,assistError,assistNotice,assistSession,assistHours,assistCourts,assistRent,assistPayer,assistPeople,assistMe,assistOrganizer,validPreset,ownFee,hostFee,selectPreset,rememberPreset,applyRent,applyOwnFee,applyHostFee,booting,loggedIn,loading,working,syncing,syncStatus,error,phone,password,tab,filter,items,updatedAt,editing,draft,original,filtered,totals,money,hasChanges,reconcileDiff,pendingPassTotal,unknownPassCount,independentLoaded,transferLabel,transferEditing,transferDraft,openTransfer,saveTransfer,load,login,logout,open,save,syncSettledFinance,independentItems,independentLoading,independentError,independentEditing,memoDraft,memoOriginal,independentCanSave,loadIndependent,newIndependent,editIndependent,saveIndependent};
 }
 }).mount('#finance-app');
 })();
