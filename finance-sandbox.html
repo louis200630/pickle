@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#F97316"><title>Court Frost｜付款驗收沙盒</title><style>
+:root{color-scheme:light;--accent:#c2410c;--ink:#292524;--muted:#57534e;--border:#e7e5e4}*{box-sizing:border-box}body{margin:0;background:#faf9f7;color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:720px;margin:auto;background:#fff;min-height:100dvh;padding:24px 20px 48px}h1{font-size:28px;letter-spacing:-.03em;margin:4px 0 16px}h2{font-size:20px;margin:24px 0 12px}p{margin:8px 0}.brand{color:var(--accent);font-weight:800}.notice{background:#fff7ed;border:1px solid #fed7aa;padding:12px 14px;border-radius:12px;color:#9a3412}.money{font-weight:800;font-size:42px;font-variant-numeric:tabular-nums;letter-spacing:-.04em;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:15px}.numbers{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px 0;border-bottom:1px solid var(--border)}button,input{font:inherit}button{min-height:48px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--ink);font-weight:600;cursor:pointer}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.check{display:flex;align-items:flex-start;gap:10px;margin:12px 0}.check input{width:20px;height:20px;margin-top:3px;flex:none}.history{list-style:none;padding:0;margin:0}.history li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding:12px 0}.pass{color:#166534}.error{color:#b91c1c}.result{padding:12px 0;min-height:48px;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:700;padding:12px 0}a{color:var(--accent)}@media(max-width:380px){main{padding:18px 15px}.money{font-size:34px}.actions{grid-template-columns:1fr}}
+</style><script defer src="finance-sync-candidate.js"></script></head><body><main>
+<div class="brand">Court Frost</div><h1>付款驗收沙盒</h1><p class="notice">此頁只使用虛構場次及本機記憶體。沒有登入、沒有真實球員資料、不連線 Supabase 或 Google Sheets。重新整理即清除測試。</p>
+<h2>模擬場次 · 應匯 $5,000</h2><div class="numbers"><div><div class="muted">尚需匯款</div><div class="money" id="due">—</div></div><div><div class="muted">已付金額</div><div class="money" id="paid">—</div></div></div>
+<label class="check"><input id="ack" type="checkbox"><span>確認這是模擬付款，未進行實際匯款</span></label>
+<div class="actions"><button class="primary" id="confirm" disabled>確認全額（模擬）</button><button id="retry" disabled>重送上一筆</button><button id="reverse" disabled>沖銷（模擬）</button><button id="reset">重設模擬資料</button></div>
+<p id="message" class="result" role="status" aria-live="polite"></p>
+<h2>同步台帳</h2><p class="muted" id="writes"></p><ul class="history" id="history"></ul>
+<details open><summary id="test-title">自動化測試</summary><ul class="history" id="tests"></ul></details>
+<p><a href="/finance">返回財務驗收版</a></p>
+</main><script>
+window.addEventListener('DOMContentLoaded',()=>{
+ const el=id=>document.getElementById(id);let a=FinanceSyncMock.make(),last=null,seq=0;
+ const money=n=>'NT$'+n.toLocaleString('zh-TW');
+ const show=(msg,err=false)=>{el('message').textContent=msg;el('message').className='result '+(err?'error':'pass')};
+ const render=()=>{const r=a.read(),active=a.active();el('due').textContent=money(r.due);el('paid').textContent=money(r.paid);el('confirm').disabled=!el('ack').checked||!!active;el('reverse').disabled=!el('ack').checked||!active;el('retry').disabled=!el('ack').checked||!last;el('writes').textContent='模擬金額寫入次數：'+a.writes();el('history').replaceChildren();for(const x of a.journal().reverse()){const li=document.createElement('li'),label=document.createElement('span'),value=document.createElement('strong');label.textContent=(x.event.kind==='confirm'?'確認':'沖銷')+' · '+x.state;value.textContent=(x.event.kind==='reverse'?'−':'')+money(x.event.amount);li.append(label,value);el('history').append(li)}};
+ const run=e=>{try{last=e;FinanceSyncMock.sync(a,e);show('模擬同步完成；未修改真實帳務。')}catch(err){show(err.message,true)}render()};
+ el('ack').addEventListener('change',render);
+ el('confirm').addEventListener('click',()=>run(FinanceSyncMock.event(a,'MOCK-confirm-'+String(++seq).padStart(3,'0'))));
+ el('reverse').addEventListener('click',()=>{const x=a.active();if(x)run(FinanceSyncMock.reverse(a,'MOCK-reverse-'+String(++seq).padStart(3,'0'),{reversalOf:x.event.id}))});
+ el('retry').addEventListener('click',()=>{if(last)run(last)});
+ el('reset').addEventListener('click',()=>{a=FinanceSyncMock.make();last=null;seq=0;el('ack').checked=false;show('模擬資料已重設。');render()});
+ const tests=FinanceSyncMock.tests();el('test-title').textContent='自動化測試 '+tests.filter(t=>t.passed).length+' / '+tests.length;for(const t of tests){const li=document.createElement('li'),label=document.createElement('span'),status=document.createElement('strong');label.textContent=t.name;status.textContent=t.passed?'通過':'失敗';status.className=t.passed?'pass':'error';li.append(label,status);el('tests').append(li)}render();
+});
+</script></body></html>
