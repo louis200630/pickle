@@ -66,7 +66,7 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
   <header class="top">
     <div class="kicker">PICKLE STARS · FINANCE</div>
     <div class="topbar"><h1>球敘財務中心</h1><button v-if="loggedIn" class="ghost" @click="logout">登出</button></div>
-    <div class="white-muted" style="margin-top:8px">場次營收・成本・分潤・匯款對帳</div>
+    <div class="white-muted" style="margin-top:8px">場次盈餘・分帳・匯款</div>
   </header>
 
   <div v-if="booting" class="center"><div class="spinner"></div>正在確認管理員身分…</div>
@@ -90,14 +90,14 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
       <div v-if="tab==='overview'">
         <div class="section-head"><h2>財務總覽</h2><span class="pill">Google Sheets 同步</span></div>
         <div class="grid">
-          <div class="kpi accent"><div class="label">待支付團主結算款</div><div class="amount">{{money(totals.due)}}</div><div class="hint">不含整筆套票轉交款</div></div>
-          <div class="kpi"><div class="label">已結算場次盈餘</div><div class="amount">{{money(totals.profit)}}</div><div class="hint">不含暫估場次</div></div>
-          <div class="kpi"><div class="label">已支付結算款</div><div class="amount">{{money(totals.paid)}}</div><div class="hint">不含提前轉交球友費及整張套票原款</div></div>
-          <div class="kpi"><div class="label">已結算活動收入</div><div class="amount">{{money(totals.revenue)}}</div><div class="hint">含已使用套票認列</div></div>
+          <div class="kpi accent"><div class="label">待匯團主結算款</div><div class="amount">{{money(totals.due)}}</div><div class="hint">不含套票原款</div></div>
+          <div class="kpi"><div class="label">已結算盈餘</div><div class="amount">{{money(totals.profit)}}</div><div class="hint">不含暫估場次</div></div>
+          <div class="kpi"><div class="label">已支付結算款</div><div class="amount">{{money(totals.paid)}}</div><div class="hint">不含預先轉交款及套票原款</div></div>
+          <div class="kpi"><div class="label">已結算營收</div><div class="amount">{{money(totals.revenue)}}</div><div class="hint">含已使用套票認列</div></div>
         </div>
-        <div v-if="items.some(s=>s.status==='settled' && !s.breakdown_ready)" class="notice warning">部分已結算場次尚未同步收入分類。為避免顯示舊金額，這些場次暫不計入上方總覽；請部署 Apps Script v5 後重新同步。</div>
-        <div v-if="independentLoaded" class="notice">尚待轉交團主的系統套票原款：<b>{{money(pendingPassTotal)}}</b>。<span v-if="unknownPassCount" style="color:#9a3412">另有 {{unknownPassCount}} 筆系統套票尚未確認由誰收款，暫不列入待匯。</span></div>
-        <div v-else class="notice warning">尚未讀取套票轉交狀態，請到「收款紀錄」重新整理。</div>
+        <div v-if="items.some(s=>s.status==='settled' && !s.breakdown_ready)" class="notice warning">部分場次待同步，暫不計入總覽。請更新 Apps Script 至相容版本後重新同步。</div>
+        <div v-if="independentLoaded" class="notice">待轉交套票原款：<b>{{money(pendingPassTotal)}}</b>。<span v-if="unknownPassCount" style="color:#9a3412">另有 {{unknownPassCount}} 筆待確認收款人（未計入）。</span></div>
+        <div v-else class="notice warning">套票狀態未讀取，請至收款紀錄重新整理。</div>
         <div class="section-head"><h2>最近場次</h2><button class="btn secondary" style="font-size:12px;min-height:35px;padding:7px 12px" @click="tab='sessions'">查看全部</button></div>
         <div v-if="!items.length" class="center">還沒有場次帳務資料。</div>
         <div class="card" v-for="s in items.slice(0,4)" :key="'o'+s.row"><button class="cardbtn" @click="open(s)">
@@ -105,25 +105,25 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
           <div class="metrics"><div><small>活動收入</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.system_income+s.manual_income)}}</b></div><div><small>盈餘</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.profit)}}</b></div><div><small>尚待匯</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.due)}}</b></div></div>
           <div v-if="s.breakdown_ready" class="revenue-foot">現金 {{money(s.cash_income)}} · 季票 {{s.season_units}} 次 {{money(s.season_income)}} · 月票 {{s.monthly_units}} 次 {{money(s.monthly_income)}}</div>
         </button></div>
-        <div class="notice">場次「尚待匯」依 Google Sheets 公式顯示，只有正式結算後才視為應付款。套票購買總額不會再次加入場次收入。</div>
+        <div class="notice">僅正式結算場次列入應付款。</div>
       </div>
       <div v-if="tab==='sessions' || tab==='transfers'">
         <div class="section-head"><h2>{{tab==='sessions'?'場次帳務':'團主匯款對帳'}}</h2><span class="pill">{{filtered.length}} 場</span></div>
         <div class="filters" v-if="tab==='sessions'"><button :class="{on:filter==='all'}" @click="filter='all'">全部</button><button :class="{on:filter==='settled'}" @click="filter='settled'">已結算</button><button :class="{on:filter==='open'}" @click="filter='open'">未結算</button></div>
-        <div class="notice" v-if="tab==='transfers'">場次「已支付團主結算款」只記代墊與分潤的實際結算匯款。套票購買原款在「收款紀錄」另外標示已轉交及日期，不可重複列入。</div>
+        <div class="notice" v-if="tab==='transfers'">結算款僅含代墊與分潤；套票原款另於收款紀錄確認。</div>
         <div class="card" v-for="s in filtered" :key="s.row"><button class="cardbtn" @click="open(s)">
           <div class="cardtop"><div><div class="date">{{s.date}}</div><div class="venue">{{s.venue}}</div></div><span class="pill" :class="{warn:s.status!=='settled'}">{{s.status==='settled'?'已結算':'暫估／未結算'}}</span></div>
           <div class="metrics"><div><small>系統收入</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.system_income)}}</b></div><div><small>場次盈餘</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.profit)}}</b></div><div><small>待匯團主</small><b>{{s.status==='settled'&&!s.breakdown_ready?'待同步':money(s.due)}}</b></div></div>
           <div v-if="s.breakdown_ready" class="revenue-foot">現金 {{money(s.cash_income)}} · 季票 {{s.season_units}} 次 {{money(s.season_income)}} · 月票 {{s.monthly_units}} 次 {{money(s.monthly_income)}}</div>
-          <div v-else class="revenue-foot">{{s.status==='settled'?'正式場次尚未同步收入分類，請重新同步財務報表':'目前為 Sheets 舊暫估資料，結算前可能與即時報名不同'}}</div>
+          <div v-else class="revenue-foot">{{s.status==='settled'?'收入分類待同步':'暫估資料，可能與即時報名不同'}}</div>
         </button></div>
         <div v-if="!filtered.length" class="center">目前沒有符合條件的場次。</div>
       </div>
       <div v-if="tab==='independent'">
         <div class="section-head"><h2>獨立收款紀錄</h2><button class="btn" style="min-height:38px;padding:8px 14px;font-size:12px" @click="newIndependent">＋ 新增紀錄</button></div>
-        <div class="notice">每筆系統套票購買可手動確認「待轉交／已轉交／團主直接收款」及轉交日期。只有系統購票 ID 的「待轉交」會加入待匯套票總額；手動混合匯款備忘不重複計入。</div>
-        <div class="formgroup"><div class="row between"><b>尚待轉交套票原款</b><b>{{independentLoaded?money(pendingPassTotal):'尚未讀取'}}</b></div><p v-if="unknownPassCount" class="revenue-warn">{{unknownPassCount}} 筆購票尚未確認歸屬，未列入合計，請確認後標示。</p></div>
-        <div v-if="independentError" class="error">{{independentError}}<div class="muted" style="margin-top:7px">若轉交狀態無法讀取或儲存，請先將 Apps Script 更新至 v8。</div></div>
+        <div class="notice">僅系統購票的待轉交款列入合計；手動紀錄不計入。</div>
+        <div class="formgroup"><div class="row between"><b>待轉交套票原款</b><b>{{independentLoaded?money(pendingPassTotal):'尚未讀取'}}</b></div><p v-if="unknownPassCount" class="revenue-warn">{{unknownPassCount}} 筆待確認收款人（未計入）。</p></div>
+        <div v-if="independentError" class="error">{{independentError}}<div class="muted" style="margin-top:7px">轉交功能需 Apps Script v8 或以上。</div></div>
         <div v-if="independentLoading" class="center"><div class="spinner"></div>讀取獨立收款紀錄…</div>
         <template v-else>
           <div v-if="!independentItems.length" class="center">目前沒有獨立收款紀錄，點「新增紀錄」開始記帳。</div>
@@ -157,26 +157,26 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
   <div v-if="editing" class="modalback" @click.self="editing=null">
     <section class="sheet" role="dialog" aria-modal="true" aria-label="編輯財務">
       <div class="sheetbar"><div><b>{{editing.date}}｜{{editing.venue}}</b><div class="muted">{{editing.status==='settled'?'已結算':'未結算・目前為暫估'}}</div></div><button aria-label="關閉" @click="editing=null">×</button></div>
-      <div class="bigsum"><span>本場結算尚需支付團主（Google Sheets 計算）</span><b>{{money(editing.due)}}</b></div>
+      <div class="bigsum"><span>本場待匯團主</span><b>{{money(editing.due)}}</b></div>
       <div class="formgroup" v-if="editing.status==='settled'">
-        <div class="row between"><b>尚待轉交套票原款</b><b>{{independentLoaded?money(pendingPassTotal):'尚未讀取'}}</b></div>
+        <div class="row between"><b>待轉交套票原款</b><b>{{independentLoaded?money(pendingPassTotal):'尚未讀取'}}</b></div>
         <div class="row between" style="margin-top:10px" v-if="independentLoaded"><b>若本次合併轉交，總共應匯</b><b>{{money(Number(editing.due||0)+pendingPassTotal)}}</b></div>
-        <p class="revenue-foot">上方套票為所有「待轉交」的系統購票款；請核對確實要一併轉交的項目。真正匯出後，務必至「收款紀錄」確認狀態及日期，避免下次重複列入。</p>
+        <p class="revenue-foot">請核對本次套票款；匯款後至收款紀錄確認轉交日期。</p>
       </div>
       <div class="row between" style="padding:0 1px 5px"><span class="muted">系統自動收入</span><b>{{money(editing.system_income)}}</b></div>
       <div v-if="editing.status==='settled'" class="formgroup">
         <h3>正式結算同步</h3>
-        <p class="muted">將 Supabase 已鎖定的結算快照重新寫入 Google Sheets，更新現金、季票、月票明細。此操作不會重新結算場次，也不會扣除套票。</p>
+        <p class="muted">重新同步已結算收入，不會再次結算或扣票。</p>
         <div class="row between" style="margin-top:10px;gap:10px;align-items:stretch">
           <button type="button" class="btn secondary grow" :disabled="working || syncing || hasChanges" @click="syncSettledFinance">
             {{syncing?'同步中…':editing.breakdown_ready?'↻ 重新同步財務報表':'同步正式收入到 Google Sheets'}}
           </button>
         </div>
-        <p v-if="hasChanges" class="muted" style="margin-top:8px">請先儲存或取消下方尚未儲存的修改，才能同步正式收入。</p>
+        <p v-if="hasChanges" class="muted" style="margin-top:8px">請先儲存或取消修改。</p>
         <p v-if="syncStatus" class="notice" style="margin-bottom:0">{{syncStatus}}</p>
       </div>
       <div v-if="editing.breakdown_ready" class="formgroup">
-        <h3>場次收入組成（正式同步）</h3>
+        <h3>收入明細（正式）</h3>
         <div class="revenue-lines">
           <div><span>現金／轉帳認列</span><b>{{money(editing.cash_income)}}</b></div>
           <div><span>季票核銷 <small>（{{editing.season_units}} 次）</small></span><b>{{money(editing.season_income)}}</b></div>
@@ -185,13 +185,13 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
           <div v-if="editing.manual_review_units"><span>待人工確認套票</span><b>{{editing.manual_review_units}} 次</b></div>
           <div><strong>系統認列合計</strong><b>{{money(editing.cash_income+editing.season_income+editing.monthly_income+editing.other_package_income)}}</b></div>
         </div>
-        <p class="revenue-foot">季票與月票按原始購票金額分攤；購買套票的整筆預付款不會再重複計入本場。</p>
+        <p class="revenue-foot">套票按原購票金額分攤，不重複計入預收款。</p>
         <p v-if="editing.income_difference!==null && editing.income_difference!==0" class="revenue-warn">收入檢核差額：{{money(editing.income_difference)}}，請先核對。</p>
       </div>
-      <div v-else class="notice warning">尚無系統同步的收入分類。{{editing.status==='settled'?'請確認 Apps Script 已更新，並在本頁執行重新同步。':'本場未結算，Sheets 可能是舊暫估金額，勿當成當下真實收入。'}}</div>
-      <div v-if="editing.status!=='settled'" class="notice warning">此場尚未正式結算，現在的收入與盈餘只是暫估，請不要直接把待匯金額當成已結清款。</div>
+      <div v-else class="notice warning">收入分類待同步。{{editing.status==='settled'?'請更新同步程式並重新同步。':'未結算，金額僅供暫估。'}}</div>
+      <div v-if="editing.status!=='settled'" class="notice warning">暫估金額，尚非正式應付款。</div>
       <form @submit.prevent="save">
-        <div class="formgroup"><h3>本場收入與成本</h3><p class="muted">手動欄位更新後，Google Sheets 會重算盈餘。</p>
+        <div class="formgroup"><h3>本場收入與成本</h3>
           <div class="formgrid">
             <div class="field"><label>特殊收入調整（可負數）</label><input type="number" step="1" v-model="draft.manual_income"></div>
             <div class="field"><label>場地租金</label><input type="number" min="0" step="1" v-model="draft.venue_cost"></div>
@@ -199,30 +199,30 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
           </div>
           <div class="field"><label>場次備註</label><textarea v-model="draft.notes" maxlength="500" placeholder="例如：特殊活動、退款補登"></textarea></div>
         </div>
-        <div class="formgroup"><h3>與團主的結算</h3><p class="muted">只記錄你自己的帳，套票已經預付的款項不用重複登記。</p>
+        <div class="formgroup"><h3>團主結算</h3>
           <div class="formgrid">
             <div class="field"><label>團主代墊（如場租）</label><input type="number" min="0" step="1" v-model="draft.organizer_advance"><button type="button" class="btn secondary" style="width:100%;min-height:31px;padding:5px;margin-top:5px;font-size:11px" @click="draft.organizer_advance=draft.venue_cost">帶入場租</button></div>
-            <div class="field"><label>累計已支付團主結算款</label><input type="number" min="0" step="1" v-model="draft.paid_organizer"></div>
-            <div class="field"><label>團主已持有的本場收入（含提前轉交）</label><input type="number" min="0" step="1" v-model="draft.organizer_holds"></div>
+            <div class="field"><label>已付結算款</label><input type="number" min="0" step="1" v-model="draft.paid_organizer"></div>
+            <div class="field"><label>團主持有本場款（含提前轉交）</label><input type="number" min="0" step="1" v-model="draft.organizer_holds"></div>
             <div class="field"><label>團主本場球費抵扣</label><input type="number" min="0" step="1" v-model="draft.organizer_fee_offset"></div>
           </div>
         </div>
         <div class="formgroup"><h3>本場收款核對</h3>
-          <p class="muted">以前提前轉給團主的球友費直接算進「團主已持有的本場收入」，不重複輸入。整張套票預收款由「收款紀錄」管理，不列入單場營收。</p>
+          <p class="muted">提前轉交款列入團主持有本場款；套票原款另記。</p>
           <div class="formgrid">
-            <div class="field"><label>我實際代收本場現金</label><input type="number" min="0" step="1" v-model="draft.cash_collected"></div>
-            <div class="field"><label>本次套票轉交抵扣（已核銷部分）</label><input type="number" min="0" step="1" v-model="draft.ticket_transfer_offset"></div>
+            <div class="field"><label>本場代收現金</label><input type="number" min="0" step="1" v-model="draft.cash_collected"></div>
+            <div class="field"><label>已核銷套票抵扣</label><input type="number" min="0" step="1" v-model="draft.ticket_transfer_offset"></div>
           </div>
-          <div class="row between" style="padding:10px 0 0"><span class="muted">本場收款核對差額</span><b :style="{color:reconcileDiff===0?'var(--primary)':'#b45309'}">{{reconcileDiff===null?'請填入代收現金':money(reconcileDiff)}}</b></div>
-          <p class="revenue-foot">差額 = 我仍持有的本場現金 + 團主已持有的本場收入 + 本次套票轉交抵扣 + 團主球費抵扣 − 本場認列收入；整筆套票預收款另行轉交。</p>
-          <p v-if="reconcileDiff!==null && reconcileDiff!==0" class="revenue-warn">仍有差額，請核對款項歸屬，不要直接把整張套票金額加到場次收益。</p>
+          <div class="row between" style="padding:10px 0 0"><span class="muted">對帳差額</span><b :style="{color:reconcileDiff===0?'var(--primary)':'#b45309'}">{{reconcileDiff===null?'請填入代收現金':money(reconcileDiff)}}</b></div>
+          <p class="revenue-foot">差額＝我仍持有的本場現金＋團主持有本場款＋套票抵扣＋團主球費抵扣－本場認列收入。</p>
+          <p v-if="reconcileDiff!==null && reconcileDiff!==0" class="revenue-warn">請核對款項歸屬，勿重複計入套票原款。</p>
         </div>
-        <details class="formgroup"><summary style="cursor:pointer;font-size:14px;font-weight:800;color:var(--dark)">其他核對欄位（需要時再填）</summary>
+        <details class="formgroup"><summary style="cursor:pointer;font-size:14px;font-weight:800;color:var(--dark)">進階對帳</summary>
           <div class="formgrid">
             <div class="field"><label>我的本場球費</label><input type="number" min="0" step="1" v-model="draft.personal_fee"></div>
             <div class="field"><label>我已繳／套票核銷</label><input type="number" min="0" step="1" v-model="draft.personal_prepaid"></div>
             
-          </div><div class="muted">已買的季票每次使用，可在「我的本場球費」與「我已繳／套票核銷」分別記 380，不會再次要求付款。</div>
+          </div><div class="muted">已付套票：球費與核銷填相同金額（如 380）。</div>
         </details>
         <div v-if="error" class="error">{{error}}</div>
         <button class="btn" style="width:100%;margin:5px 0 20px" :disabled="working || !hasChanges">{{working?'儲存中…':'儲存到 Google Sheets'}}</button>
@@ -236,7 +236,7 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
         <option value="">尚未確認</option><option value="pending">待轉交團主</option><option value="transferred">已轉交團主</option><option value="direct">團主直接收款</option>
       </select></div>
       <div class="field" v-if="transferDraft.status==='transferred'"><label>實際轉交日期</label><input type="date" v-model="transferDraft.date" required></div>
-      <div class="notice">只有實際完成匯款後才能標示「已轉交」。手動混合匯款不會當成系統套票購買再次加入待匯。</div>
+      <div class="notice">實際匯款後才標示已轉交；手動紀錄不計入待匯。</div>
       <div v-if="independentError" class="error">{{independentError}}</div>
       <button class="btn" style="width:100%;margin-bottom:18px" :disabled="working||(transferDraft.status==='transferred'&&!transferDraft.date)" @click="saveTransfer">{{working?'儲存中…':'儲存轉交狀態'}}</button>
     </section>
@@ -249,7 +249,7 @@ button.ghost{border:1px solid #ffffff66;background:#ffffff16;border-radius:12px;
         <div class="field"><label for="memo-item">項目／用途</label><input id="memo-item" v-model.trim="memoDraft.item" maxlength="150" placeholder="例如：10/21 團主代收款、套票匯款" required></div>
         <div class="field"><label for="memo-amount">實際收款／匯款金額（NT$）</label><input id="memo-amount" type="number" min="0" max="10000000" step="1" v-model="memoDraft.amount" placeholder="0" required></div>
         <div class="field"><label for="memo-notes">備註（選填）</label><textarea id="memo-notes" v-model="memoDraft.notes" maxlength="1000" placeholder="例如：4940 季票＋900 球友代收；多收 60 已由團主退還"></textarea></div>
-        <div class="notice">這筆只存到「獨立收款紀錄」，不自動計入場次收入，也不會增加團主待匯款。已有套票同步交易請勿再新增重複收入。</div>
+        <div class="notice">僅記錄金流，不計入營收或待匯；請勿重複登記系統購票。</div>
         <div class="error" v-if="independentError">{{independentError}}</div>
         <button class="btn" style="width:100%;margin:5px 0 20px" :disabled="working || !independentCanSave">{{working?'儲存中…':'儲存到 Google Sheets'}}</button>
       </form>
