@@ -343,13 +343,13 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
               <p v-if="assistNotice" class="muted" role="status">{{assistNotice}}</p>
               <div class="inline-details">
                 <div class="field"><label for="assist-organizer">本場團主</label><select id="assist-organizer" v-model="assistOrganizer"><option value="">請選擇</option><option v-for="p in assistPeople" :key="p.id" :value="p.id" :disabled="p.id===assistMe">{{p.nickname}}</option></select></div>
-                <div class="row between"><span>我的球費（{{assistPeople.find(p=>p.id===assistMe)?.nickname||'未設定'}}）</span><b>{{ownFee.amount===null?'待核對':money(ownFee.amount)}}</b></div>
+                <div class="row between"><span>我的球費（{{assistPeople.find(p=>p.id===assistMe)?.nickname||'未設定'}}）</span><b>{{ownFee.kind==='absent'?'未報名':ownFee.amount===null?'待核對':money(ownFee.amount)}}</b></div>
                 <p v-if="ownFee.reason" class="muted">{{ownFee.reason}}</p>
                 <button type="button" class="btn secondary" style="width:100%;margin-top:10px" :disabled="ownFee.amount===null || working" @click="applyOwnFee">帶入我的球費</button>
-                <div class="row between" style="margin-top:16px"><span>團主球費</span><b>{{hostFee.amount===null?'待核對':money(hostFee.amount)}}</b></div>
+                <div class="row between" style="margin-top:16px"><span>團主球費</span><b>{{hostFee.kind==='absent'?'未報名':hostFee.amount===null?'待核對':money(hostFee.amount)}}</b></div>
                 <p v-if="hostFee.reason" class="muted">{{hostFee.reason}}</p>
-                <p class="muted" style="margin-top:8px">僅未另行收款的球費可抵扣。</p>
-                <button type="button" class="btn secondary" style="width:100%;margin-top:10px" :disabled="hostFee.amount===null || working" @click="applyHostFee">確認帶入團主球費抵扣</button>
+                <p class="muted" style="margin-top:8px">僅未另行收款的現金球費可抵扣；套票不可重複抵扣。</p>
+                <button type="button" class="btn secondary" style="width:100%;margin-top:10px" v-if="hostFee.kind!=='absent'" :disabled="hostFee.amount===null || working || hostFee.kind!=='cash'" @click="applyHostFee">確認帶入團主球費抵扣</button>
               </div>
             </template>
           </details>
@@ -446,7 +446,26 @@ const currentPreviewPayment=computed(()=>activePreviewEvent(currentPreviewEvents
 const strictInteger=v=>{if(typeof v!=='number'&&(typeof v!=='string'||!/^[-+]?\d+(?:\.0+)?$/.test(v.trim())))return null;const n=Number(v);return Number.isSafeInteger(n)?n:null;};
 const BASIS_KEYS=["system_income","manual_income","cash_income","season_income","monthly_income","other_package_income","season_units","monthly_units","manual_review_units","income_difference","venue_cost","extra_cost","profit","due","organizer_advance","paid_organizer","organizer_holds","organizer_fee_offset","cash_collected","ticket_transfer_offset","personal_fee","personal_prepaid"];
 const basisFor=r=>JSON.stringify(BASIS_KEYS.map(k=>strictInteger(r[k])));
-function suspectedOverpay(r){const n=["due","profit","organizer_advance","paid_organizer","organizer_holds","organizer_fee_offset","ticket_transfer_offset"].map(k=>strictInteger(r[k]));if(n.some(v=>v===null))return false;const [due,profit,advance,paid,holds,offset,ticket]=n;return due===0&&paid+holds+offset+ticket>advance+Math.round(Math.max(profit,0)*0.3);}
+function rawDueFor(target,rows){
+ const rowNumber=strictInteger(target?.row);if(rowNumber===null||rowNumber<10||rowNumber>10000)return null;
+ const ordered=rows.filter(r=>strictInteger(r.row)!==null&&strictInteger(r.row)<=rowNumber).sort((a,b)=>Number(a.row)-Number(b.row));
+ if(ordered.length!==rowNumber-9)return null;
+ let reserve=0;
+ for(let i=0;i<ordered.length;i++){
+  const r=ordered[i];if(strictInteger(r.row)!==i+10||r.status!=="settled"||r.breakdown_ready!==true||strictInteger(r.income_difference)!==0||strictInteger(r.manual_review_units??0)!==0)return null;
+  const profit=strictInteger(r.profit);if(profit===null)return null;
+  const share=Math.round(Math.max(0,profit+Math.min(0,reserve))*0.3);
+  reserve+=profit-2*share;
+  if(i===ordered.length-1){
+   if(r.session_id!==target.session_id)return null;
+   const vals=["organizer_advance","paid_organizer","organizer_holds","organizer_fee_offset","ticket_transfer_offset"].map(k=>strictInteger(r[k]));
+   if(vals.some(v=>v===null||v<0))return null;
+   const [advance,paid,holds,offset,ticket]=vals;
+   return share+advance-paid-holds-offset-ticket;
+  }
+ }
+ return null;
+}
 function settlementState(s,events,ready){
  if(!s||!ready)return {type:'unknown',label:'待讀取',reason:'請重新整理。'};
  const active=activePreviewEvent(events.filter(e=>e.session_id===s.session_id));
@@ -472,7 +491,10 @@ function previewEligibility(s){
  const due=strictInteger(s.due),paid=strictInteger(s.paid_organizer);
  if(due===null||paid===null||paid<0||due>10000000)return '應付款或已付金額不完整。';
  if(due<0)return '負應付款，請人工核對。';
- if(suspectedOverpay(s))return '疑似溢付，請人工核對分潤與抵扣。';
+ const rawDue=rawDueFor(s,items.value);
+ if(rawDue===null)return '分潤或歷史公積金資料不完整，請人工核對。';
+ if(rawDue<0)return '溢付 '+money(-rawDue)+'，請人工核對。';
+ if(rawDue!==due)return '應匯金額與分帳公式不一致，請人工核對。';
  if(due>0&&paid!==0)return '已有正式部分付款，請人工核對。';
  return '';
 }
@@ -509,6 +531,7 @@ async function recordPreviewTransfer(kind){
  finally{working.value=false;}
 }
 const assistLoading=ref(false),assistError=ref(''),assistNotice=ref(''),assistSession=ref(null),assistCourts=ref(0),assistRent=ref(''),assistPayer=ref('organizer'),assistPeople=ref([]),assistMe=ref(''),assistOrganizer=ref(''),assistBookings=ref([]),assistEntries=ref([]),cloudPresets=ref([]),presetSaving=ref(false);
+const assistAllocation=ref(null);
 let assistRequest=0;
 const assistHours=computed(()=>assistSession.value?(new Date(assistSession.value.end_at)-new Date(assistSession.value.start_at))/3600000:0);
 const venueKey=v=>String(v||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
@@ -534,13 +557,33 @@ async function rememberPreset(){
  finally{presetSaving.value=false;}
 }
 function applyRent(){if(!validPreset.value||!editing.value||working.value)return;const rent=Number(assistRent.value);if((Number(draft.value.venue_cost||0)!==0&&Number(draft.value.venue_cost)!==rent)||(Number(draft.value.organizer_advance||0)!==0&&Number(draft.value.organizer_advance)!==(assistPayer.value==='organizer'?rent:0))){if(!window.confirm('帶入將取代本場草稿的場租及團主代墊，確定繼續？'))return;}draft.value.venue_cost=rent;draft.value.organizer_advance=assistPayer.value==='organizer'?rent:0;assistNotice.value='已帶入草稿，尚未儲存。';}
-function feeFor(id){const unknown=reason=>({amount:null,reason});if(!id)return unknown('請確認球員身分。');if(!assistSession.value)return unknown('尚未讀取場次。');if(assistSession.value.status!=='settled')return unknown('未結算場次，請人工核對。');const b=assistBookings.value.filter(x=>x.player_id===id&&x.status==='active');if(b.length!==1||Number(b[0].party_size)!==1)return unknown('無唯一單人報名，請人工核對。');const rows=assistEntries.value.filter(x=>x.booking_id===b[0].id);if(rows.length!==1)return unknown('收款紀錄不唯一，請人工核對。');const e=rows[0];if(e.player_id!==id||e.status!=='confirmed'||e.entry_kind!=='standard'||e.correction_for_entry_id||Number(e.package_delta)!==0||e.recognition_total!==null||!Number.isSafeInteger(e.amount)||e.amount<0)return unknown('套票、混合付款或特殊收款，請人工核對。');return {amount:e.amount,reason:''};}
+function classifyFee(id,session,bookings,entries,allocationData,sheetRevenue){
+ const unknown=reason=>({amount:null,kind:'unknown',reason});
+ if(!id)return unknown('請確認球員身分。');
+ if(!session)return unknown('尚未讀取場次。');
+ if(session.status!=='settled')return unknown('未結算場次，請人工核對。');
+ const b=bookings.filter(x=>x.player_id===id&&x.status==='active');
+ if(!b.length)return {amount:null,kind:'absent',reason:'本場無有效報名。'};
+ if(b.length!==1||Number(b[0].party_size)!==1)return unknown('團體或多筆報名，請人工核對。');
+ const rows=entries.filter(x=>x.booking_id===b[0].id);
+ if(rows.length!==1)return unknown('收款紀錄不唯一，請人工核對。');
+ const e=rows[0],cash=strictInteger(e.amount),delta=strictInteger(e.package_delta);
+ if(e.player_id!==id||e.status!=='confirmed'||e.entry_kind!=='standard'||e.correction_for_entry_id||cash===null||cash<0||delta===null||delta>0||e.recognition_total!==null)return unknown('特殊收款，請人工核對。');
+ if(delta===0)return {amount:cash,kind:'cash',reason:'現金／轉帳已確認；帶入前核對實際已繳金額。'};
+ if(!allocationData?.verified||strictInteger(allocationData.revenue)!==strictInteger(sheetRevenue)||!Array.isArray(allocationData.allocations))return unknown('套票核銷快照未核對。');
+ const alloc=allocationData.allocations.filter(a=>a.redemption_id===e.id);
+ if(!alloc.length||alloc.some(a=>strictInteger(a.used_units)===null||a.used_units<1||strictInteger(a.recognized_amount)===null||a.recognized_amount<0)||alloc.reduce((n,a)=>n+Number(a.used_units),0)!==-delta)return unknown('套票核銷分配不完整。');
+ const recognized=alloc.reduce((n,a)=>n+Number(a.recognized_amount),0);
+ const amount=cash+recognized;if(!Number.isSafeInteger(amount))return unknown('金額異常，請人工核對。');
+ return {amount,kind:cash>0?'mixed':'pass',reason:cash>0?'現金 '+money(cash)+' ＋套票 '+money(recognized):'套票核銷 '+money(recognized)};
+}
+function feeFor(id){return classifyFee(id,assistSession.value,assistBookings.value,assistEntries.value,assistAllocation.value,editing.value?.system_income);}
 const ownFee=computed(()=>feeFor(assistMe.value));
 const hostFee=computed(()=>feeFor(assistOrganizer.value));
-function applyOwnFee(){const amount=ownFee.value.amount;if(amount===null||!editing.value||working.value)return;if((Number(draft.value.personal_fee||0)!==0&&Number(draft.value.personal_fee)!==amount)||(Number(draft.value.personal_prepaid||0)!==0&&Number(draft.value.personal_prepaid)!==amount)){if(!window.confirm('取代本場草稿的個人球費及已繳金額？'))return;}draft.value.personal_fee=amount;draft.value.personal_prepaid=amount;}
-function applyHostFee(){const amount=hostFee.value.amount;if(amount===null||!editing.value||working.value||assistOrganizer.value===assistMe.value)return;if(!window.confirm('確認此球費尚未列入代收或團主持有款，並以本場球費抵扣？'))return;draft.value.organizer_fee_offset=amount;}
+function applyOwnFee(){const amount=ownFee.value.amount;if(amount===null||!editing.value||working.value)return;if(!window.confirm('確認本場球費 '+money(amount)+' 已實際繳清或已核銷？確認後將帶入草稿的個人球費與已繳金額。'))return;draft.value.personal_fee=amount;draft.value.personal_prepaid=amount;assistNotice.value='已帶入球費草稿，正式帳務未變更。';}
+function applyHostFee(){const amount=hostFee.value.amount;if(amount===null||hostFee.value.kind!=='cash'||!editing.value||working.value||assistOrganizer.value===assistMe.value)return;if(!window.confirm('確認此球費尚未列入代收或團主持有款，並以本場球費抵扣？'))return;draft.value.organizer_fee_offset=amount;}
 async function loadAssist(sessionId){
- const seq=++assistRequest;assistLoading.value=true;assistError.value='';assistNotice.value='';assistSession.value=null;assistCourts.value=0;assistRent.value='';assistPayer.value='organizer';assistPeople.value=[];assistMe.value='';assistOrganizer.value='';assistBookings.value=[];assistEntries.value=[];cloudPresets.value=[];
+ const seq=++assistRequest;assistLoading.value=true;assistError.value='';assistNotice.value='';assistSession.value=null;assistCourts.value=0;assistRent.value='';assistPayer.value='organizer';assistPeople.value=[];assistMe.value='';assistOrganizer.value='';assistBookings.value=[];assistEntries.value=[];assistAllocation.value=null;cloudPresets.value=[];
  const current=()=>seq===assistRequest&&editing.value?.session_id===sessionId&&loggedIn.value;
  try{const auth=await client.auth.getUser();if(auth.error||!auth.data?.user?.id)throw Error('請重新登入。');
  const who=await client.from('players').select('id,role,account_status').eq('auth_user_id',auth.data.user.id).single();if(who.error||who.data?.role!=='admin'||who.data?.account_status!=='active')throw Error('需要管理員權限。');
@@ -550,13 +593,14 @@ async function loadAssist(sessionId){
  client.from('bookings').select('id,player_id,status,party_size').eq('session_id',sessionId).eq('status','active'),
  client.from('financial_entries').select('id,booking_id,player_id,amount,package_delta,status,entry_kind,recognition_total,correction_for_entry_id').eq('session_id',sessionId).not('booking_id','is',null),
  client.from('finance_presets_preview').select('venue_key,duration_minutes,court_count,rent,payer,is_default'),
- client.from('finance_identity_preview').select('personal_player_id,organizer_player_id').eq('id',1).single()
+ client.from('finance_identity_preview').select('personal_player_id,organizer_player_id').eq('id',1).single(),
+ client.functions.invoke('finance-transfer-preview',{body:{preview:true,kind:'fee_allocations',session_id:sessionId}})
  ]);
- if(!current())return;if(results.some(x=>x.error)||!results[0].data||!results[5].data)throw Error('無法讀取場次、球費或雲端設定，請手動填寫。');
+ if(!current())return;if(results.slice(0,6).some(x=>x.error)||!results[0].data||!results[5].data)throw Error('無法讀取場次、球費或雲端設定，請手動填寫。');
  if(results.slice(1,5).some(x=>!Array.isArray(x.data)||x.data.length>=1000))throw Error('資料不完整，請人工核對。');
  const identity=results[5].data,people=results[1].data;
  if(identity.personal_player_id===identity.organizer_player_id||!people.some(x=>x.id===identity.personal_player_id)||!people.some(x=>x.id===identity.organizer_player_id))throw Error('固定球員或團主身分無效，請人工核對。');
- assistMe.value=identity.personal_player_id;assistOrganizer.value=identity.organizer_player_id;assistSession.value=results[0].data;assistPeople.value=people;assistBookings.value=results[2].data;assistEntries.value=results[3].data;cloudPresets.value=results[4].data;
+ assistMe.value=identity.personal_player_id;assistOrganizer.value=identity.organizer_player_id;assistSession.value=results[0].data;assistPeople.value=people;assistBookings.value=results[2].data;assistEntries.value=results[3].data;cloudPresets.value=results[4].data;assistAllocation.value=!results[6].error&&results[6].data?.ok&&results[6].data?.preview===true?results[6].data:null;
  const match=cloudPresets.value.find(x=>x.venue_key===venueKey(assistSession.value.venue)&&x.duration_minutes===assistMinutes.value&&x.is_default===true);
  if(match){assistCourts.value=match.court_count;selectPreset();}
  }catch(e){if(current())assistError.value=e.message||'讀取失敗，請手動填寫。';}finally{if(current())assistLoading.value=false;}
