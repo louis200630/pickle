@@ -103,7 +103,7 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
 .negative{color:#B91C1C!important}.report-meta{font-size:15px;color:var(--muted)}
 .report-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}.report-breakdown>div{min-width:0}.report-breakdown span,.session-result span{font-size:15px;color:var(--muted);display:block}.report-breakdown b{display:block;font-size:clamp(16px,3.6vw,22px);margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .dashboard-section{margin-top:26px}.dashboard-section .section-head{margin-top:0}.ledger-row,.session-line{width:100%;display:flex;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--border);text-align:left;background:#fff;padding:15px 0;color:var(--ink)}
-.ledger-row>span{flex:1;min-width:0}.ledger-row b,.session-info b{font-size:16px;font-weight:700}.ledger-row small,.session-info small{display:block;color:var(--muted);font-size:15px;margin-top:3px}.ledger-row strong{font-size:20px;tabular-nums:tabular-nums;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}.chev{color:#78716C;width:18px;height:18px}
+.ledger-row>span{flex:1;min-width:0}.ledger-row b,.session-info b{font-size:16px;font-weight:700}.ledger-row small,.session-info small{display:block;color:var(--muted);font-size:15px;margin-top:3px}.ledger-row strong{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}.chev{color:#78716C;width:18px;height:18px}
 .ledger-note{margin:8px 0}.text-action{border:0;background:none;display:flex;align-items:center;gap:3px;color:var(--primary);font-size:15px;min-height:44px;padding:0}
 .session-date{width:49px;flex:none;text-align:left}.session-date b{display:block;font-size:31px;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--primary)}.session-date span{font-size:15px;color:var(--muted)}
 .session-info{flex:1;min-width:0;overflow-wrap:anywhere}.session-result{text-align:right;min-width:0;max-width:42%}.session-result b{display:block;font-size:18px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.empty-inline{padding:16px 0;color:var(--muted);font-size:15px}
@@ -132,6 +132,7 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
   </div>
 
   <main v-else class="content">
+    <div class="notice warning">驗收模式：正式帳務唯讀；匯款確認與沖銷僅寫入測試台帳。</div>
     <div class="row between"><span class="muted">{{updatedAt?'最近讀取：'+updatedAt:'讀取財務資料'}}</span><button class="btn secondary" style="min-height:35px;padding:8px 11px;font-size:12px" :disabled="working || loading || independentLoading" @click="refreshCurrent()">重新整理</button></div>
     <div v-if="error" class="error">{{error}}</div>
     <div v-if="loading" class="center"><div class="spinner"></div>從 Google Sheets 取得財務資料…</div>
@@ -218,7 +219,7 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
         </div>
       </div>
       <div v-if="tab==='independent'">
-        <div class="section-head"><h2>收支紀錄</h2><button class="btn" style="min-height:38px;padding:8px 14px;font-size:12px" @click="newIndependent">＋ 新增紀錄</button></div>
+        <div class="section-head"><h2>收支紀錄</h2><button class="btn" style="min-height:38px;padding:8px 14px;font-size:12px" disabled title="驗收期間禁止寫入正式帳務" @click="newIndependent">＋ 新增紀錄</button></div>
         <p class="muted">套票原款與獨立收款，不重複計入場次營收。</p>
         <div class="formgroup"><div class="row between"><b>待轉交套票原款</b><b>{{independentLoaded?money(pendingPassTotal):'尚未讀取'}}</b></div><p v-if="unknownPassCount" class="revenue-warn">{{unknownPassCount}} 筆待確認收款人（未計入）。</p></div>
         <div v-if="independentError" class="error">{{independentError}}<div class="muted" style="margin-top:7px">轉交功能需 Apps Script v8 或以上。</div></div>
@@ -226,17 +227,17 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
         <template v-else>
           <div v-if="!independentItems.length" class="center">目前沒有獨立收款紀錄，點「新增紀錄」開始記帳。</div>
           <div class="card" v-for="m in independentItems" :key="'memo'+m.row">
-            <button v-if="m.editable" class="cardbtn" @click="editIndependent(m)">
+            <button v-if="m.editable" class="cardbtn" disabled @click="editIndependent(m)">
               <div class="cardtop"><div><div class="date">{{m.date}}</div><div class="venue">{{m.item}}</div></div><span class="pill">{{m.origin==='legacy'?'既有紀錄':'手動紀錄'}}</span></div>
               <div class="row between" style="margin-top:10px"><b style="color:var(--dark);font-size:20px">{{money(m.amount)}}</b><span class="muted">編輯 ↗</span></div>
               <p v-if="m.notes" class="muted" style="margin-top:9px;white-space:pre-wrap;overflow-wrap:anywhere">{{m.notes}}</p>
             </button>
-            <div v-if="m.editable && m.transfer_editable && independentLoaded" style="padding:0 16px 13px"><button class="btn secondary" style="font-size:12px;padding:7px 10px;min-height:34px" @click="openTransfer(m)">轉交：{{transferLabel(m.transfer_status)}}{{m.transferred_on?' · '+m.transferred_on:''}}</button></div>
+            <div v-if="m.editable && m.transfer_editable && independentLoaded" style="padding:0 16px 13px"><button class="btn secondary" style="font-size:12px;padding:7px 10px;min-height:34px" disabled @click="openTransfer(m)">轉交：{{transferLabel(m.transfer_status)}}{{m.transferred_on?' · '+m.transferred_on:''}}</button></div>
             <div v-else style="padding:16px">
               <div class="cardtop"><div><div class="date">{{m.date}}</div><div class="venue">{{m.item}}</div></div><span class="pill gray">系統同步・唯讀</span></div>
               <b style="display:block;color:var(--dark);margin-top:10px">{{money(m.amount)}}</b>
               <p v-if="m.notes" class="muted" style="margin-top:9px;white-space:pre-wrap">{{m.notes}}</p>
-              <button v-if="m.transfer_editable && independentLoaded" class="btn secondary" style="margin-top:12px;min-height:34px;font-size:12px;padding:7px 10px" @click="openTransfer(m)">轉交：{{transferLabel(m.transfer_status)}}{{m.transferred_on?' · '+m.transferred_on:''}}</button>
+              <button v-if="m.transfer_editable && independentLoaded" class="btn secondary" style="margin-top:12px;min-height:34px;font-size:12px;padding:7px 10px" disabled @click="openTransfer(m)">轉交：{{transferLabel(m.transfer_status)}}{{m.transferred_on?' · '+m.transferred_on:''}}</button>
             </div>
           </div>
         </template>
@@ -298,8 +299,8 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
         <summary class="section-summary">正式收入同步</summary>
         <p class="muted">重新同步已結算收入，不會再次結算或扣票。</p>
         <div class="row between" style="margin-top:10px;gap:10px;align-items:stretch">
-          <button type="button" class="btn secondary grow" :disabled="working || syncing || hasChanges" @click="syncSettledFinance">
-            {{syncing?'同步中…':editing.breakdown_ready?'↻ 重新同步財務報表':'同步正式收入到 Google Sheets'}}
+          <button type="button" class="btn secondary grow" disabled title="驗收期間禁止同步寫入正式帳務" @click="syncSettledFinance">
+            正式收入同步（驗收期間停用）
           </button>
         </div>
         <p v-if="hasChanges" class="muted" style="margin-top:8px">請先儲存或取消修改。</p>
@@ -391,7 +392,7 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
           </div><div class="muted">已付套票：球費與核銷填相同金額（如 380）。</div>
         </details>
         <div v-if="error" class="error">{{error}}</div>
-        <button class="btn" style="width:100%;margin:5px 0 20px" :disabled="working || !hasChanges">{{working?'儲存中…':'儲存到 Google Sheets'}}</button>
+        <button class="btn" style="width:100%;margin:5px 0 20px" disabled>正式帳務儲存（驗收期間停用）</button>
       </form>
     </section>
   </div>
@@ -404,7 +405,7 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
       <div class="field" v-if="transferDraft.status==='transferred'"><label>實際轉交日期</label><input type="date" v-model="transferDraft.date" required></div>
       <div class="notice">實際匯款後才標示已轉交；手動紀錄不計入待匯。</div>
       <div v-if="independentError" class="error">{{independentError}}</div>
-      <button class="btn" style="width:100%;margin-bottom:18px" :disabled="working||(transferDraft.status==='transferred'&&!transferDraft.date)" @click="saveTransfer">{{working?'儲存中…':'儲存轉交狀態'}}</button>
+      <button class="btn" style="width:100%;margin-bottom:18px" disabled @click="saveTransfer">{{working?'儲存中…':'儲存轉交狀態'}}</button>
     </section>
   </div>
   <div v-if="independentEditing" class="modalback" @click.self="independentEditing=false">
@@ -417,7 +418,7 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
         <div class="field"><label for="memo-notes">備註（選填）</label><textarea id="memo-notes" v-model="memoDraft.notes" maxlength="1000" placeholder="例如：4940 季票＋900 球友代收；多收 60 已由團主退還"></textarea></div>
         <div class="notice">僅記錄金流，不計入營收或待匯；請勿重複登記系統購票。</div>
         <div class="error" v-if="independentError">{{independentError}}</div>
-        <button class="btn" style="width:100%;margin:5px 0 20px" :disabled="working || !independentCanSave">{{working?'儲存中…':'儲存到 Google Sheets'}}</button>
+        <button class="btn" style="width:100%;margin:5px 0 20px" disabled>正式帳務儲存（驗收期間停用）</button>
       </form>
     </section>
   </div>
@@ -516,6 +517,7 @@ const presetFor=()=>cloudPresets.value.find(x=>x.venue_key===venueKey(assistSess
 const validPreset=computed(()=>!!assistMe.value&&!!assistSession.value&&Number.isSafeInteger(assistMinutes.value)&&assistMinutes.value>0&&assistMinutes.value<=1440&&!!venueKey(assistSession.value.venue)&&Number.isInteger(Number(assistCourts.value))&&Number(assistCourts.value)>=1&&Number(assistCourts.value)<=8&&assistRent.value!==''&&assistRent.value!==null&&Number.isSafeInteger(Number(assistRent.value))&&Number(assistRent.value)>=0&&Number(assistRent.value)<=10000000);
 function selectPreset(){const x=presetFor();assistRent.value=x&&Number.isSafeInteger(x.rent)&&x.rent>=0?x.rent:'';assistPayer.value=x?.payer==='self'?'self':'organizer';assistNotice.value=x?'已載入雲端設定，確認後帶入草稿。':'';}
 async function rememberPreset(){
+ if(!window.confirm('此設定會同步至共用測試資料表，確定更新？'))return;
  if(!validPreset.value||presetSaving.value||working.value||!editing.value)return;
  const currentSession=editing.value.session_id, seq=assistRequest;
  const previous=presetFor();
@@ -607,6 +609,7 @@ const hasChanges=computed(()=>KEYS.some(k=>String(draft.value[k]??'')!==String(o
   Number(memoDraft.value.amount)<=10000000 &&
   (!memoOriginal.value || ['date','item','amount','notes'].some(k=>String(memoDraft.value[k]??'')!==String(memoOriginal.value[k]??''))));
 async function invoke(body){
+  if(!['read','independent_read'].includes(body?.action))throw Error('驗收模式：禁止寫入正式 Google Sheets。');
   const {data,error:callError}=await client.functions.invoke('finance-sheet',{body});
   if(callError){let message=callError.message||'後端連線失敗';try{const payload=await callError.context?.json();if(payload?.error)message=payload.error;}catch(_){}
     throw Error(message);}
@@ -618,7 +621,8 @@ async function load(){
   loading.value=true;sheetFresh.value=false;error.value='';
   try{
     const data=await invoke({action:'read'});
-    if(Number(data.finance_version)<8){items.value=[];throw new Error('財務同步程式尚未更新至 Apps Script v8。請先部署 v8，再重新整理，以免套票抵扣與核對差額讀錯欄位。');}
+    if(!Array.isArray(data.items))throw Error('場次資料格式不完整。');
+    if(!Number.isFinite(Number(data.finance_version))||Number(data.finance_version)<8){items.value=[];throw new Error('財務同步程式尚未更新至 Apps Script v8。請先部署 v8，再重新整理，以免套票抵扣與核對差額讀錯欄位。');}
     items.value=(data.items||[]).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     updatedAt.value=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});reportAsOf.value=localToday();sheetFresh.value=true;
     await loadPreviewLog();
@@ -629,6 +633,7 @@ async function loadIndependent(){
    independentLoading.value=true;independentLoaded.value=false;independentError.value='';
    try{
      const data=await invoke({action:'independent_read'});
+     if(!Array.isArray(data.items))throw Error('收支資料格式不完整。');
      independentItems.value=(data.items||[]).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.row-a.row);
     independentLoaded.value=data.transfer_supported===true;
     if(!independentLoaded.value)independentError.value='Google Apps Script 尚未升級 v7，轉交紀錄暫不列入待匯合計。請先部署 v7。';
@@ -637,6 +642,8 @@ async function loadIndependent(){
  const localToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  function openTransfer(m){if(!m.transfer_editable)return;independentError.value='';transferEditing.value={...m};transferDraft.value={status:m.transfer_status||'',date:m.transferred_on||''};}
 async function saveTransfer(){
+ independentError.value='驗收模式：禁止寫入正式轉交紀錄。';return;
+
  if(!transferEditing.value)return;
  const m=transferEditing.value,st=transferDraft.value.status||'',date=st==='transferred'?transferDraft.value.date:'';
  if(st==='transferred'&&!/^\d{4}-\d{2}-\d{2}$/.test(date)){independentError.value='請填實際轉交日期';return;}
@@ -658,6 +665,8 @@ function newIndependent(){
    independentEditing.value=true;
  }
  async function saveIndependent(){
+ independentError.value='驗收模式：禁止寫入正式收支紀錄。';return;
+
    if(!independentCanSave.value)return;
    const record={id:memoOriginal.value?.origin==='manual'?memoOriginal.value.id:'memo:'+crypto.randomUUID(),
      date:memoDraft.value.date,item:String(memoDraft.value.item||'').trim(),
@@ -682,6 +691,8 @@ function newIndependent(){
 async function logout(){await client.auth.signOut();loggedIn.value=false;++previewReadSeq;sheetFresh.value=false;previewEvents.value=[];previewActors.value={};previewLogReady.value=false;previewLogError.value='';items.value=[];independentItems.value=[];independentLoaded.value=false;transferEditing.value=null;error.value='';independentError.value='';editing.value=null;independentEditing.value=false;}
 function open(s){previewDraft.value={date:localToday(),reason:'',ack:false};previewActionError.value='';previewActionMessage.value='';editing.value={...s};draft.value=Object.fromEntries(KEYS.map(k=>[k,(k==='cash_collected' && s[k]===null)?'':(s[k]??(k==='notes'?'':0))]));original.value={...draft.value};error.value='';syncStatus.value='';loadAssist(s.session_id);}
  async function syncSettledFinance(){
+   return; // Preview acceptance: no production synchronization.
+
    if(!editing.value||editing.value.status!=='settled'||syncing.value||working.value||hasChanges.value)return;
    const sessionId=editing.value.session_id;
    syncing.value=true;syncStatus.value='';error.value='';
@@ -700,6 +711,8 @@ function open(s){previewDraft.value={date:localToday(),reason:'',ack:false};prev
    finally{syncing.value=false;}
  }
 async function save(){
+  error.value='驗收模式：草稿不會寫入正式帳務。';return;
+
   if(!editing.value||!hasChanges.value)return;
   const fields={};for(const k of KEYS){if(String(draft.value[k]??'')!==String(original.value[k]??''))fields[k]=draft.value[k];}
   if(Object.keys(fields).some(k=>k!=='notes')&&currentPreviewPayment.value&&!window.confirm('將修改正式 Google Sheets 金額，並重新檢查測試結清狀態。原匯款紀錄保留。確定儲存？'))return;
