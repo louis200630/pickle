@@ -116,7 +116,7 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
 <body>
 <div id="finance-app" v-cloak class="app">
   <header class="top">
-    <div class="topbar"><div><span class="brand-name">Court Frost</span><h1>財務中心</h1></div><button v-if="loggedIn" class="ghost" @click="logout">登出</button></div>
+    <div class="topbar"><div><span class="brand-name">Court Frost</span><h1>財務中心</h1></div><button v-if="loggedIn" class="ghost" :disabled="syncing" @click="logout">登出</button></div>
   </header>
 
   <div v-if="booting" class="center"><div class="spinner"></div>正在確認管理員身分…</div>
@@ -133,7 +133,7 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
   </div>
 
   <main v-else class="content">
-<div class="notice">正式公積金記帳已開放；場次、套票及匯款對帳唯讀。</div><div class="row between"><span class="muted">{{updatedAt?'最近讀取：'+updatedAt:'尚未讀取'}}</span><button class="btn secondary" :disabled="loading||working||reserveSaving" @click="refreshCurrent">重新整理</button></div><div v-if="error" class="error">{{error}}</div><div v-if="loading" class="center"><div class="spinner"></div>讀取財務資料…</div><template v-else><div v-if="tab==='overview'" class="overview">
+<div class="notice">場次結算同步、公積金支出已開放；付款對帳及套票收款仍為唯讀。</div><div class="row between"><span class="muted">{{updatedAt?'最近讀取：'+updatedAt:'尚未讀取'}}</span><button class="btn secondary" :disabled="loading||working||reserveSaving||syncing" @click="refreshCurrent">重新整理</button></div><div v-if="error" class="error">{{error}}</div><div v-if="loading" class="center"><div class="spinner"></div>讀取財務資料…</div><template v-else><div v-if="tab==='overview'" class="overview">
         <div class="section-head report-head"><h2>財務總覽</h2><span class="muted">{{reportRangeLabel}}</span></div>
         <section class="profit-summary" aria-label="公積金餘額">
           <div class="muted">公積金餘額</div>
@@ -197,7 +197,7 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
  <p v-if="tab==='transfers'" class="notice warning">本頁顯示正式待匯款，暫不提供付款確認或沖銷；請於正式試算表核對實際付款。</p>
  <div v-if="tab==='sessions'" class="filters"><button v-for="p in [{v:'all',t:'全部'},{v:'settled',t:'已結算'},{v:'open',t:'未結算'}]" :key="p.v" :class="{on:filter===p.v}" @click="filter=p.v">{{p.t}}</button></div>
  <div v-else class="filters"><button v-for="p in [{v:'all',t:'全部'},{v:'pending',t:'待匯款'},{v:'issue',t:'異常'},{v:'zero',t:'無待匯款'}]" :key="p.v" :class="{on:transferFilter===p.v}" @click="transferFilter=p.v">{{p.t}}</button></div>
- <div v-for="s in filtered" :key="s.session_id" class="card"><button class="cardbtn" @click="open(s)"><div class="cardtop"><div><div class="date">{{s.date}}</div><div class="venue">{{s.venue}}</div></div><span class="pill" :class="{warn:tab==='transfers'&&stateFor(s).type==='issue'}">{{tab==='transfers'?stateFor(s).label:(s.status==='settled'?'已結算':'暫估／未結算')}}</span></div><p v-if="tab==='transfers'&&stateFor(s).reason" class="revenue-warn">{{stateFor(s).reason}}</p><div class="metrics"><div><small>系統收入</small><b>{{amountOrDash(s.system_income)}}</b></div><div><small>場次盈餘</small><b>{{reportRowValid(s)?money(s.profit):'—'}}</b></div><div><small>待匯團主</small><b>{{reportRowValid(s)?amountOrDash(s.due):'—'}}</b></div></div><div v-if="s.breakdown_ready" class="revenue-foot">現金 {{amountOrDash(s.cash_income)}} · 季票 {{s.season_units}} 次 · 月票 {{s.monthly_units}} 次</div></button></div>
+ <div v-for="s in filtered" :key="s.session_id" class="card"><button class="cardbtn" @click="open(s)"><div class="cardtop"><div><div class="date">{{s.date}}</div><div class="venue">{{s.venue}}</div></div><span class="pill" :class="{warn:tab==='transfers'?stateFor(s).type==='issue':s.status==='settled'&&!reportRowValid(s)}">{{tab==='transfers'?stateFor(s).label:(s.status==='settled'?(reportRowValid(s)?'已結算':'待同步／核對'):'暫估／未結算')}}</span></div><p v-if="tab==='transfers'&&stateFor(s).reason" class="revenue-warn">{{stateFor(s).reason}}</p><div class="metrics"><div><small>系統收入</small><b>{{amountOrDash(s.system_income)}}</b></div><div><small>場次盈餘</small><b>{{reportRowValid(s)?money(s.profit):'—'}}</b></div><div><small>待匯團主</small><b>{{reportRowValid(s)?amountOrDash(s.due):'—'}}</b></div></div><div v-if="s.breakdown_ready" class="revenue-foot">現金 {{amountOrDash(s.cash_income)}} · 季票 {{s.season_units}} 次 · 月票 {{s.monthly_units}} 次</div></button></div>
  <p v-if="!filtered.length" class="empty-inline">目前沒有符合條件的場次。</p>
 </div>
 <div v-if="tab==='independent'">
@@ -227,10 +227,18 @@ button.ghost{background:#fff;border:1px solid var(--border);color:var(--ink);fon
   </nav>
 
 
-<div v-if="editing" class="modalback" @click.self="editing=null"><section class="sheet" role="dialog" aria-modal="true" aria-label="場次帳務明細"><div class="sheetbar"><div><b>{{editing.date}}｜{{editing.venue}}</b><p class="muted">正式資料 · 唯讀</p></div><button aria-label="關閉" @click="editing=null">×</button></div><div class="bigsum"><span>本場待匯團主</span><b>{{reportRowValid(editing)?amountOrDash(editing.due):'待核對'}}</b></div>
+<div v-if="editing" class="modalback" @click.self="closeSession"><section class="sheet" role="dialog" aria-modal="true" aria-label="場次帳務明細"><div class="sheetbar"><div><b>{{editing.date}}｜{{editing.venue}}</b><p class="muted">{{editing.status==='settled'?'已結算場次':'未結算・唯讀'}}</p></div><button aria-label="關閉" :disabled="syncing" @click="closeSession">×</button></div><div class="bigsum"><span>本場待匯團主</span><b>{{reportRowValid(editing)?amountOrDash(editing.due):'待核對'}}</b></div>
  <div class="formgroup"><h3>收入與成本</h3><div class="revenue-lines"><div v-for="k in sessionFields" :key="k[0]"><span>{{k[1]}}</span><b>{{amountOrDash(editing[k[0]])}}</b></div></div><p v-if="editing.notes" class="muted" style="white-space:pre-wrap">{{editing.notes}}</p></div>
  <div class="formgroup"><h3>團主結算與收款核對</h3><div class="revenue-lines"><div v-for="k in payoutFields" :key="k[0]"><span>{{k[1]}}</span><b>{{amountOrDash(editing[k[0]])}}</b></div></div><p v-if="stateFor(editing).reason" class="revenue-warn">{{stateFor(editing).reason}}</p></div>
- <p class="notice warning">付款確認、修改與收入同步暫未開放。正式帳務請由試算表管理。</p></section></div></div><script>
+ <div v-if="editing.status==='settled'" class="formgroup">
+ <h3>結算資料同步</h3>
+ <p class="muted">將已結算場次的系統收入及套票分類同步至 Google 試算表，不會重新結算或扣票。</p>
+ <p v-if="syncResult" class="notice" role="status">{{syncResult}}</p>
+ <p v-if="syncError" class="notice warning" role="alert">{{syncError}}</p>
+ <p v-if="syncTimes[editing.session_id]" class="muted">最後驗證同步：{{syncTimes[editing.session_id]}}</p>
+ <button type="button" class="btn" style="width:100%;margin-top:8px" :disabled="!sheetFresh||loading||working||reserveSaving||syncing||syncNeedsRefresh" @click="syncSettledFinance">{{syncing?'正在同步…':'同步結算資料'}}</button>
+ <button v-if="syncNeedsRefresh" type="button" class="btn secondary" style="width:100%;margin-top:8px" :disabled="loading||syncing" @click="reloadSession">重新讀取場次</button>
+ </div><p class="notice warning">付款確認、沖銷與人工帳務修改仍未開放，請在正式試算表處理。</p></section></div></div><script>
 (function(){'use strict';
 const SUPABASE_URL='https://bpaxiozotebbkycwjsup.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_XYOLSLzLlIjiRcKZOSJnZQ_3nHIeHTg';
@@ -296,6 +304,7 @@ function sumOverallDue(rows){
 
 createApp({setup(){
  const booting=ref(true),loggedIn=ref(false),working=ref(false),loading=ref(false),error=ref(''),phone=ref(''),password=ref(''),tab=ref('overview'),filter=ref('all'),transferFilter=ref('all'),items=ref([]),sheetFresh=ref(false),updatedAt=ref(''),reportAsOf=ref(''),reportPeriod=ref('month'),editing=ref(null);
+ const syncing=ref(false),syncResult=ref(''),syncError=ref(''),syncNeedsRefresh=ref(false),syncTimes=ref({});
  const independentItems=ref([]),independentLoaded=ref(false),independentLoading=ref(false),independentError=ref('');
  const reserveExpenses=ref([]),reserveLoading=ref(false),reserveReady=ref(false),reserveEditing=ref(false),reserveSaving=ref(false),reserveError=ref(''),reserveMessage=ref(''),reserveDraft=ref({});
  let generation=0,request=0;
@@ -317,7 +326,61 @@ const reportDateParts=v=>normalizedReportDate(v)||{month:'—',day:'—'};
  const filtered=computed(()=>items.value.filter(s=>tab.value==='transfers'?s.status==='settled'&&(transferFilter.value==='all'||stateFor(s).type===transferFilter.value):filter.value==='all'||(filter.value==='settled'?s.status==='settled':s.status!=='settled')));
  const sessionFields=[['system_income','系統收入'],['cash_income','現金／轉帳認列'],['season_income','季票核銷'],['monthly_income','月票核銷'],['other_package_income','其他套票'],['manual_income','特殊收入'],['venue_cost','場地租金'],['extra_cost','其他支出'],['profit','場次盈餘']];
  const payoutFields=[['organizer_advance','團主代墊'],['paid_organizer','正式已支付團主'],['organizer_holds','團主持有款'],['organizer_fee_offset','團主球費抵扣'],['cash_collected','我持有的本場款'],['ticket_transfer_offset','套票抵扣'],['income_difference','收入檢核差額'],['personal_fee','我的球費'],['personal_prepaid','我已繳／套票核銷']];
- const open=s=>{editing.value={...s}};
+ const open=s=>{if(syncing.value||reserveSaving.value)return;editing.value={...s};syncResult.value='';syncError.value='';syncNeedsRefresh.value=false;};
+ const closeSession=()=>{if(!syncing.value)editing.value=null;};
+ const syncUUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ const manualSyncFields=['manual_income','venue_cost','extra_cost','notes','organizer_advance','paid_organizer','personal_fee','personal_prepaid','organizer_holds','cash_collected','ticket_transfer_offset'];
+ function syncRowNumber(s){const n=strictInteger(s?.row);return n!==null&&n>=10?n:null}
+ function findSyncRow(rows,id){const matches=rows.filter(r=>r.session_id===id);if(matches.length!==1||matches[0].status!=='settled')throw Error('找不到唯一的已結算場次，請先核對試算表。');return matches[0];}
+ function verifySyncReadback(before,after,ack){
+   const row=syncRowNumber(after),oldRow=syncRowNumber(before);
+   if(row===null||row!==strictInteger(ack.sheet_row)||(oldRow!==null&&oldRow!==row))throw Error('場次列號不一致，可能有重複紀錄，請核對試算表。');
+   if(after.breakdown_ready!==true||strictInteger(after.income_difference)!==0||strictInteger(after.system_income)!==strictInteger(ack.revenue))throw Error('同步後的收入或差額尚未核對一致。');
+   const b=ack.breakdown;
+   if(!b||['cash_income','season_units','season_income','monthly_units','monthly_income','other_package_income','manual_review_units'].some(k=>strictInteger(b[k])===null||strictInteger(after[k])!==strictInteger(b[k])))throw Error('同步後的收入分類尚未核對一致。');
+   if(oldRow!==null){
+     const changed=manualSyncFields.some(k=>String(before[k]??'')!==String(after[k]??''));
+     const priorOffset=strictInteger(before.organizer_fee_offset),newOffset=strictInteger(after.organizer_fee_offset),autoOffset=strictInteger(ack.organizer_self_offset);
+     if(changed||(!(priorOffset===newOffset)&&!(priorOffset===0&&autoOffset!==null&&autoOffset>0&&newOffset===autoOffset)))throw Error('人工帳務欄位出現變動，請核對試算表。');
+   }
+ }
+ async function reloadSession(){
+   if(syncing.value||loading.value||!editing.value)return;
+   const id=editing.value.session_id;
+   await refreshCurrent();
+   if(!loggedIn.value||editing.value?.session_id!==id)return;
+   try{if(!sheetFresh.value)throw Error('資料未完整讀取。');editing.value={...findSyncRow(items.value,id)};syncNeedsRefresh.value=false;syncError.value='';syncResult.value='已重新讀取場次，請核對帳務後再操作。'}catch(e){syncNeedsRefresh.value=true;syncError.value=e.message;}
+ }
+ async function syncSettledFinance(){
+   if(!loggedIn.value||!sheetFresh.value||loading.value||working.value||reserveSaving.value||syncing.value||syncNeedsRefresh.value||editing.value?.status!=='settled'||!syncUUID.test(editing.value.session_id))return;
+   const id=editing.value.session_id,gen=generation;
+   if(!window.confirm('確認同步 '+editing.value.date+' 的已結算資料到正式財務試算表？\n只同步系統收入及套票分類，不會重新結算、再次扣票或執行匯款。若試算表已手動預填本場但尚無場次 ID，請先取消並核對，避免新增重複列。'))return;
+   syncing.value=true;syncResult.value='';syncError.value='';let submitted=false;
+   try{
+     await verifyAdmin();if(gen!==generation)return;
+     const pre=await invoke('read');if(gen!==generation)return;
+     if(!Array.isArray(pre.items)||Number(pre.finance_version)<8||!Number.isFinite(Number(pre.finance_version)))throw Error('試算表版本或資料不完整，尚未傳送同步。');
+     const before=findSyncRow(pre.items,id);
+     if(pre.items.some(r=>r.session_id!==id&&normalizedReportDate(r.date)?.key===normalizedReportDate(before.date)?.key&&r.venue===before.venue&&!syncUUID.test(String(r.session_id||''))))throw Error('可能已有未綁定場次 ID 的同日場次，請先核對試算表。');
+     submitted=true;
+     const r=await client.functions.invoke('sync-session-finance',{body:{session_id:id}});
+     if(gen!==generation)return;
+     if(r.error){let message=r.error.message;try{const x=await r.error.context?.json();message=x?.error||message}catch{}throw Error(message||'同步服務未回應');}
+     const ack=r.data;
+     if(ack?.synced!==true||ack.session_id!==id||ack.breakdown_synced!==true||strictInteger(ack.revenue)===null||strictInteger(ack.revenue)<0||strictInteger(ack.package_sales)!==0)throw Error(ack?.error||'同步回應尚未完整核對。');
+     await refreshCurrent();
+     if(gen!==generation||!loggedIn.value)return;
+     if(!sheetFresh.value)throw Error('已送出同步，但重新讀取試算表失敗。');
+     const after=findSyncRow(items.value,id);
+     editing.value={...after};
+     verifySyncReadback(before,after,ack);
+     syncTimes.value={...syncTimes.value,[id]:new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})};
+     const pending=strictInteger(ack.manual_review_units);
+     syncResult.value='已同步 '+money(ack.revenue)+'，收入檢核差額 NT$0。'+(pending>0?' 尚有 '+pending+' 次套票需人工核對。':'');
+   }catch(e){
+     if(gen===generation){syncError.value=(submitted?'同步可能已寫入，請先重新讀取並核對，勿直接重複操作。 ':'尚未送出同步。 ')+(e.message||'同步失敗');syncNeedsRefresh.value=true;}
+   }finally{if(gen===generation)syncing.value=false;}
+ }
  async function invoke(action){if(!['read','independent_read'].includes(action))throw Error('正式試算表唯讀');const r=await client.functions.invoke('finance-sheet',{body:{action}});if(r.error){let message=r.error.message;try{const b=await r.error.context?.json();message=b?.error||message}catch{}throw Error(message||'無法讀取財務資料')}if(!r.data?.ok)throw Error(r.data?.error||'讀取失敗');return r.data}
  async function verifyAdmin(){const a=await client.auth.getUser();if(a.error||!a.data?.user?.id)throw Error('請重新登入');const p=await client.from('players').select('role,account_status').eq('auth_user_id',a.data.user.id).single();if(p.error||p.data?.role!=='admin'||p.data?.account_status!=='active')throw Error('需要管理員權限');}
  async function refreshCurrent(){if(!loggedIn.value||loading.value)return;const seq=++request,gen=generation;const current=()=>seq===request&&gen===generation&&loggedIn.value;loading.value=true;sheetFresh.value=false;reserveReady.value=false;independentLoaded.value=false;reserveLoading.value=true;independentLoading.value=true;error.value='';reserveError.value='';independentError.value='';items.value=[];reserveExpenses.value=[];independentItems.value=[];
@@ -329,11 +392,11 @@ const reportDateParts=v=>normalizedReportDate(v)||{month:'—',day:'—'};
  }catch(e){if(current()){error.value=e.message;loggedIn.value=false;await client.auth.signOut()}}finally{if(seq===request){loading.value=false;reserveLoading.value=false;independentLoading.value=false}}
  }
  async function login(){if(working.value)return;working.value=true;error.value='';try{const a=await client.auth.signInWithPassword({email:parsePhone(phone.value)+'@pickle.example.com',password:password.value});if(a.error)throw a.error;await verifyAdmin();loggedIn.value=true;password.value='';await refreshCurrent()}catch(e){await client.auth.signOut();loggedIn.value=false;error.value=e.message||'登入失敗'}finally{working.value=false}}
- async function logout(){++generation;++request;loggedIn.value=false;sheetFresh.value=false;reserveReady.value=false;independentLoaded.value=false;loading.value=false;reserveLoading.value=false;independentLoading.value=false;items.value=[];reserveExpenses.value=[];independentItems.value=[];editing.value=null;reserveEditing.value=false;reserveDraft.value={};error.value='';reserveMessage.value='';await client.auth.signOut()}
- function newReserveExpense(){if(reserveSaving.value)return;reserveDraft.value={id:crypto.randomUUID(),expense_date:localToday(),item:'',amount:'',payer:'reserve',note:''};reserveEditing.value=true;reserveMessage.value='';reserveError.value=''}
+ async function logout(){if(syncing.value)return;++generation;++request;loggedIn.value=false;sheetFresh.value=false;reserveReady.value=false;independentLoaded.value=false;loading.value=false;reserveLoading.value=false;independentLoading.value=false;items.value=[];reserveExpenses.value=[];independentItems.value=[];editing.value=null;reserveEditing.value=false;reserveDraft.value={};error.value='';reserveMessage.value='';syncResult.value='';syncError.value='';syncNeedsRefresh.value=false;syncTimes.value={};await client.auth.signOut()}
+ function newReserveExpense(){if(reserveSaving.value||syncing.value)return;reserveDraft.value={id:crypto.randomUUID(),expense_date:localToday(),item:'',amount:'',payer:'reserve',note:''};reserveEditing.value=true;reserveMessage.value='';reserveError.value=''}
  const reserveDraftValid=computed(()=>{const d=reserveDraft.value,n=strictInteger(d.amount);return !!normalizedReportDate(d.expense_date)&&d.expense_date>='2020-01-01'&&d.expense_date<=localToday()&&typeof d.item==='string'&&d.item.trim().length>0&&d.item.length<=150&&n!==null&&n>=1&&n<=10000000&&String(d.note||'').length<=500;});
- async function saveReserveExpense(){if(!loggedIn.value||reserveSaving.value||!reserveDraftValid.value||!reserveReady.value||reserveBalance.value===null)return;const d={...reserveDraft.value,amount:Number(reserveDraft.value.amount)};if(!window.confirm('確認公積金已直接支付 '+money(d.amount)+'？此為正式支出紀錄，不會執行匯款。'+(reserveBalance.value<d.amount?' 公積金將為負數。':'')))return;reserveSaving.value=true;reserveError.value='';const gen=generation;try{await verifyAdmin();if(gen!==generation)return;const r=await client.from('finance_reserve_expenses').insert(d).select('id').single();if(r.error){const existing=await client.from('finance_reserve_expenses').select('id,expense_date,item,amount,payer,note').eq('id',d.id).maybeSingle();if(existing.error||!existing.data||['expense_date','item','amount','payer','note'].some(k=>existing.data[k]!==d[k]))throw Error('未確認儲存。請先重新整理，勿重複新增。')}if(gen!==generation)return;reserveEditing.value=false;await refreshCurrent();if(gen===generation)reserveMessage.value='已記錄正式公積金支出。'}catch(e){if(gen===generation)reserveError.value=e.message||'支出儲存失敗'}finally{reserveSaving.value=false}}
+ async function saveReserveExpense(){if(!loggedIn.value||syncing.value||reserveSaving.value||!reserveDraftValid.value||!reserveReady.value||reserveBalance.value===null)return;const d={...reserveDraft.value,amount:Number(reserveDraft.value.amount)};if(!window.confirm('確認公積金已直接支付 '+money(d.amount)+'？此為正式支出紀錄，不會執行匯款。'+(reserveBalance.value<d.amount?' 公積金將為負數。':'')))return;reserveSaving.value=true;reserveError.value='';const gen=generation;try{await verifyAdmin();if(gen!==generation)return;const r=await client.from('finance_reserve_expenses').insert(d).select('id').single();if(r.error){const existing=await client.from('finance_reserve_expenses').select('id,expense_date,item,amount,payer,note').eq('id',d.id).maybeSingle();if(existing.error||!existing.data||['expense_date','item','amount','payer','note'].some(k=>existing.data[k]!==d[k]))throw Error('未確認儲存。請先重新整理，勿重複新增。')}if(gen!==generation)return;reserveEditing.value=false;await refreshCurrent();if(gen===generation)reserveMessage.value='已記錄正式公積金支出。'}catch(e){if(gen===generation)reserveError.value=e.message||'支出儲存失敗'}finally{reserveSaving.value=false}}
  onMounted(async()=>{try{const s=await client.auth.getSession();if(s.data?.session){await verifyAdmin();loggedIn.value=true;await refreshCurrent()}}catch(e){await client.auth.signOut();error.value=e.message||'請登入'}finally{booting.value=false}});
- return {booting,loggedIn,working,loading,error,phone,password,tab,filter,transferFilter,items,sheetFresh,updatedAt,reportAsOf,reportPeriod,editing,independentItems,independentLoaded,independentLoading,independentError,reserveExpenses,reserveLoading,reserveReady,reserveEditing,reserveSaving,reserveError,reserveMessage,reserveDraft,reserveDraftValid,localToday,money,amountOrDash,periodOptions,reportRows,reportStats,overallDue,reportUndated,reportRangeLabel,reportDateParts,reportRowValid,reserveBase,reserveSpent,reserveBalance,pendingPassTotal,unknownPassCount,transferLabel,stateFor,anomalyRows,zeroPendingRows,filtered,sessionFields,payoutFields,open,refreshCurrent,login,logout,newReserveExpense,saveReserveExpense};
+ return {syncing,syncResult,syncError,syncNeedsRefresh,syncTimes,closeSession,reloadSession,syncSettledFinance,booting,loggedIn,working,loading,error,phone,password,tab,filter,transferFilter,items,sheetFresh,updatedAt,reportAsOf,reportPeriod,editing,independentItems,independentLoaded,independentLoading,independentError,reserveExpenses,reserveLoading,reserveReady,reserveEditing,reserveSaving,reserveError,reserveMessage,reserveDraft,reserveDraftValid,localToday,money,amountOrDash,periodOptions,reportRows,reportStats,overallDue,reportUndated,reportRangeLabel,reportDateParts,reportRowValid,reserveBase,reserveSpent,reserveBalance,pendingPassTotal,unknownPassCount,transferLabel,stateFor,anomalyRows,zeroPendingRows,filtered,sessionFields,payoutFields,open,refreshCurrent,login,logout,newReserveExpense,saveReserveExpense};
 }}).mount('#finance-app');
 })();</script></body></html>
