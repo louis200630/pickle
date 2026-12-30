@@ -300,6 +300,27 @@
       *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
     }
     [v-cloak] { display: none; }
+    .month-panel { width:min(100%,520px); margin:auto; background:white; border:1px solid #e2e5e9; border-radius:24px; padding:14px 12px; max-height:70dvh; overflow:auto; font-size:16px; }
+    .month-panel header { padding:0 4px; }
+    .month-panel strong {font-size:32px; letter-spacing:-1px; line-height:1.25;}
+    .month-panel h2 span {color:#616872; font-weight:600; margin-left:4px;}
+    .month-panel header button {width:44px;height:44px;min-height:0;border:1px solid #ddd;border-radius:50%;display:grid;place-items:center;}
+    .month-days,.week-row {display:grid;grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center;}
+    .week-row {margin:12px 0 5px; font-weight:600;color:#545963;}
+    .month-days {grid-auto-rows:clamp(36px,calc((70dvh - 172px)/var(--weeks)),54px);}
+    .month-days button {display:grid;place-items:center;min-height:0;opacity:1;cursor:default;}
+    .month-days button:enabled {cursor:pointer;}
+    .month-panel i {display:block;border-radius:50%;}
+    .month-days i {width:min(78%,38px,calc((70dvh - 172px)/var(--weeks) - 6px));min-width:24px;aspect-ratio:1;}
+    .month-days button:enabled:active i {transform:scale(.9);}
+    .month-panel .active {background:#f97316;}
+    .month-panel .done {background:#101114;}
+    .month-panel .void {background:#656970;}
+    .month-panel .empty {background:#e6e8eb;}
+    .month-panel footer {display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eee;margin-top:12px;padding:12px 3px 0;font-size:15px;gap:3px;flex-wrap:wrap;}
+    .month-panel footer span {display:flex;align-items:center;gap:5px;}
+    .month-panel footer i {width:11px;height:11px;}
+    @media (max-width:355px) { .month-panel footer {display:grid;grid-template-columns:1fr 1fr;} }
   </style>
 </head>
 <body>
@@ -355,7 +376,7 @@
     <main class="app-main app-scroll overflow-y-auto relative z-10" :class="subView === 'session' ? 'pb-0' : (subView ? 'pb-8' : 'pb-5')">
 
       <!-- Session detail -->
-      <Transition name="card" mode="out-in">
+      <Transition name="card" mode="out-in" @after-enter="restoreScroll">
         <section v-if="subView === 'session' && selectedSession" key="session-detail" class="px-4 py-5">
           <div class="glass-surface rounded-3xl border border-line shadow-card overflow-hidden">
             <div class="aspect-[16/9] bg-gray-100 overflow-hidden border-b border-white/60">
@@ -918,7 +939,24 @@
               </div>
 
               <div v-if="adminMode === 'sessions'" class="desktop-card-grid mt-4 gap-4">
-                <article v-for="session in adminSessions" :key="session.session_id" class="glass-surface rounded-3xl border border-line shadow-card p-5">
+                <section class="month-panel desktop-grid-full" aria-label="場次月曆" :aria-busy="adminLoading">
+                  <header class="flex items-center gap-2">
+                    <h2 class="grow" aria-live="polite"><strong>{{ calendar.month }} 月</strong> <span>{{ calendar.year }}</span></h2>
+                    <button v-for="step in [-1,1]" :key="step" :aria-label="step===1?'下個月':'上個月'" @click="monthIndex+=step" :disabled="monthIndex+step<12000 || monthIndex+step>=120000">
+                      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" :style="{transform: step===1?'rotate(180deg)':''}"><path d="M15 5l-7 7 7 7"/></svg>
+                    </button>
+                  </header>
+                  <div class="week-row"><span v-for="w in '一二三四五六日'" :key="w">{{ w }}</span></div>
+                  <div class="month-days" :style="{'--weeks':calendar.weeks}">
+                    <button v-for="(day,i) in calendar.days" :key="day.label" :style="{gridColumn:i===0?calendar.offset+1:'auto'}" :aria-label="day.label" :title="day.label" :disabled="!day.rows.length" @click="selectDay(day)"><i :class="day.tone"></i></button>
+                  </div>
+                  <footer><span><i class="active"></i>未結算</span><span><i class="done"></i>已結算</span><span><i class="void"></i>已取消</span><span><i class="empty"></i>無場次</span></footer>
+                </section>
+                <button v-if="adminError" class="desktop-grid-full" @click="loadAdminSessions()">場次更新失敗，點此重試</button>
+                <p v-else-if="adminLoading && !adminSessions.length" class="desktop-grid-full text-center" role="status">載入場次中…</p>
+                <template v-for="group in sessionGroups" :key="group.name">
+                  <h2 v-if="group.rows.length" class="desktop-grid-full text-title font-bold mt-2">{{ group.name }}</h2>
+                <article v-for="session in group.rows" :key="session.session_id" class="glass-surface rounded-3xl border border-line shadow-card p-5">
                   <div class="flex justify-between gap-4 items-start">
                     <div>
                       <div class="text-meta font-bold text-muted flex items-center gap-2">
@@ -947,8 +985,9 @@
                       : 'border-brand-200 bg-brand-50 text-brand-700'"
                   >{{ ['settled','cancelled'].includes(session.status) ? '檢視名單' : '檢視與處理名單' }}</button>
                 </article>
-                <div v-if="adminSessions.length === 0" class="desktop-grid-full rounded-3xl border border-dashed border-gray-300 bg-white p-10 text-center text-muted">沒有場次</div>
-                <button v-if="adminSessionsHasMore" @click="loadMoreAdminSessions" class="desktop-grid-full w-full rounded-xl border border-line bg-white font-bold py-3">顯示更多場次</button>
+                </template>
+                <div v-if="!adminLoading && !adminError && sessionGroups.every(g=>!g.rows.length)" class="desktop-grid-full rounded-3xl border border-dashed border-gray-300 bg-white p-10 text-center text-muted">沒有場次</div>
+                <button v-if="adminSessionsHasMore" @click="loadMoreAdminSessions" class="desktop-grid-full w-full rounded-xl border border-line bg-white font-bold py-3">瀏覽更多</button>
               </div>
 
               <div v-else-if="adminMode === 'players'" class="mt-4">
@@ -1197,6 +1236,25 @@
       </div>
     </Transition>
 
+    <Transition name="fade">
+      <div v-if="daySheet" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end justify-center" @click.self="daySheet=null">
+        <Transition name="sheet" appear>
+          <div role="dialog" aria-modal="true" class="w-full max-w-lg bg-white rounded-t-3xl px-5 pb-5 safe-bottom shadow-float">
+            <div @touchstart.passive="startDrag" @touchend.passive="endDrag" class="pt-3 pb-2">
+              <div class="mx-auto h-1 w-10 rounded-full bg-gray-300"></div>
+              <div class="flex items-center justify-between mt-2"><h2 class="font-bold text-heading">{{ daySheet.title }}</h2>
+                <button aria-label="關閉" class="w-11 h-11 rounded-full bg-gray-100 text-2xl" @click="daySheet=null">×</button></div>
+            </div>
+            <div style="max-height:60dvh;overflow:auto">
+              <button v-for="s in daySheet.rows" :key="s.session_id" @click="chooseSession(s)" class="flex items-center w-full text-left border-t border-line py-4 gap-2">
+                <span class="grow"><strong class="block text-title">{{ formatTimeRange(s.start_at,s.end_at) }}</strong>{{ s.venue }}</span>
+                <status-pill style="font-size:15px;line-height:20px;height:28px" :s="sessionDbState(s.status)"></status-pill><span aria-hidden="true">›</span>
+              </button>
+            </div>
+          </div>
+        </Transition>
+      </div>
+    </Transition>
     <!-- BOOKING SHEET -->
     <Transition name="fade">
       <div v-if="showBooking" class="absolute inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-end" @click.self="showBooking = false">
@@ -1889,8 +1947,7 @@
 
       const adminMode = ref('sessions');
       const adminSessions = ref([]);
-      const adminSessionsOffset = ref(0);
-      const adminSessionsHasMore = ref(false);
+
       const adminSelectedSession = ref(null);
       const adminRoster = ref([]);
       const adminRosterLoading = ref(false);
@@ -2407,21 +2464,89 @@
         myFinanceHasMore.value = (data || []).length === 30;
       }
 
-      async function loadAdminSessions(reset = true) {
+      const historyLimit = ref(20);
+      const taipeiDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'});
+      const [localYear, localMonth] = taipeiDate.format(new Date()).split('-').map(Number);
+      const monthIndex = ref(localYear * 12 + localMonth - 1);
+      const daySheet = ref(null);
+      const adminLoading = ref(false), adminError = ref(false);
+      const sortStart = (a,b) => Date.parse(a.start_at)-Date.parse(b.start_at) || String(a.session_id).localeCompare(String(b.session_id));
+      const settledSessions = computed(() => adminSessions.value.filter(s => s.status==='settled').sort((a,b)=>sortStart(b,a)));
+      const adminSessionsHasMore = computed(() => settledSessions.value.length > historyLimit.value);
+      const sessionGroups = computed(() => [
+        {name:'待處理場次',rows:adminSessions.value.filter(s=>!['settled','cancelled'].includes(s.status)).sort(sortStart)},
+        {name:'歷史場次',rows:settledSessions.value.slice(0,historyLimit.value)}
+      ]);
+      const calendar = computed(() => {
+        const year = Math.floor(monthIndex.value/12), month = monthIndex.value%12+1;
+        const prefix = year+'-'+String(month).padStart(2,'0')+'-';
+        const groups = new Map();
+        for (const s of adminSessions.value) {
+          const date = taipeiDate.format(new Date(s.start_at));
+          if (!date.startsWith(prefix)) continue;
+          const d = Number(date.slice(-2));
+          if (!groups.has(d)) groups.set(d,[]);
+          groups.get(d).push(s);
+        }
+        const offset = (new Date(year,month-1,1).getDay()+6)%7;
+        const count = new Date(year,month,0).getDate();
+        const days = Array.from({length:count},(_,i)=>{
+          const rows = (groups.get(i+1)||[]).sort(sortStart);
+          const tone = !rows.length ? 'empty' : rows.some(s=>!['settled','cancelled'].includes(s.status)) ? 'active'
+            : rows.some(s=>s.status==='settled') ? 'done' : 'void';
+          const title = month+' 月 '+(i+1)+' 日（'+ '一二三四五六日'[(offset+i)%7]+'）';
+          return {rows,tone,title,label:year+' 年 '+title+' '+ (rows.length ? rows.length+' 場 '+rows.map(s=>sessionDbStatusText(s.status)).join('、') : '無場次')};
+        });
+        return {year,month,days,offset,weeks:Math.ceil((offset+count)/7)};
+      });
+      let sheetY, adminListTop = 0;
+      function selectDay(day) {
+        if (day.rows.length===1) return openAdminSession(day.rows[0]);
+        if (day.rows.length) daySheet.value = day;
+      }
+      function startDrag(event) { sheetY = event.touches[0].clientY; }
+      function endDrag(event) {
+        if(event.changedTouches[0].clientY-sheetY>55) daySheet.value=null;
+      }
+      function chooseSession(s) {
+        daySheet.value=null;
+        openAdminSession(s);
+        nextTick(saveLayer);
+      }
+      function restoreScroll(el) {
+        if (activeTab.value==='admin' && adminMode.value==='sessions')
+          el.parentElement.scrollTop = subView.value ? 0 : adminListTop;
+      }
+      let adminRequest = 0;
+      async function loadAdminSessions() {
         if (profile.value?.role !== 'admin') return;
-        if (reset) adminSessionsOffset.value = 0;
-        const { data, error } = await sb.rpc('list_admin_dupr_sessions_test', { p_limit: 30, p_offset: adminSessionsOffset.value, p_status: null });
-        if (error) { showToast(`管理場次載入失敗：${friendlyError(error)}`); return; }
-        if (reset) adminSessions.value = data || [];
-        else adminSessions.value.push(...(data || []));
-        adminSessionsHasMore.value = (data || []).length === 30;
+        const request=++adminRequest, owner=profile.value.id;
+        adminLoading.value=true;
+        adminError.value=false;
+        try {
+          // The existing admin RPC caps each request at 100. Publish only complete snapshots.
+          const all=new Map();
+          for (let offset=0; ; offset+=100) {
+            const {data,error}=await sb.rpc('list_admin_dupr_sessions_test',{p_limit:100,p_offset:offset,p_status:null});
+            if (request!==adminRequest || profile.value?.id!==owner) return;
+            if(error) throw error;
+            const size=all.size;
+            for(const row of data||[]) all.set(row.session_id,row);
+            if((data||[]).length<100) break;
+            if(all.size===size) throw new Error('場次資料重複，請重新整理');
+          }
+          adminSessions.value=[...all.values()];
+        } catch(e) {
+          if(request===adminRequest) {adminError.value=true;showToast(friendlyError(e));}
+        } finally { if(request===adminRequest) adminLoading.value=false; }
       }
-
-      async function loadMoreAdminSessions() {
-        adminSessionsOffset.value += 30;
-        await loadAdminSessions(false);
-      }
-
+      function loadMoreAdminSessions() { historyLimit.value+=20; }
+      watch(()=>profile.value?.id,()=>{
+        ++adminRequest;
+        adminSessions.value=[];
+        historyLimit.value=20;
+        daySheet.value=null;
+      });
       function openCreateGuestPlayer() {
         guestPlayerError.value = '';
         guestPlayerForm.value = { nickname: '', phone: '' };
@@ -3751,6 +3876,7 @@
         }
       }
       async function openAdminSession(session) {
+        adminListTop = document.querySelector('.app-main')?.scrollTop || 0;
         ++eventsRequest;
         eventsOpen.value = eventsBusy.value = eventsMore.value = false;
         eventsList.value = [];
@@ -4194,6 +4320,7 @@
       // Back closes the top layer; closing a layer in the UI consumes its entry, so history never piles up.
       const close = flag => () => { flag.value = false; };
       const SHEET_LAYERS = [ // topmost first
+        [daySheet, () => { daySheet.value=null; }],
         [showPaymentQr, closePaymentQr],
         [showPasswordReset, close(showPasswordReset)],
         [showAccountSettings, close(showAccountSettings)],
@@ -4208,11 +4335,15 @@
         [showCreateSession, close(showCreateSession)]
       ];
       const layerDepth = computed(() => (subView.value ? 1 : 0) + SHEET_LAYERS.filter(([open]) => open.value).length);
-      const baseUrl = () => location.pathname + location.search;
-      function viewUrl() {
-        if (subView.value === 'session' && selectedSession.value) return `${baseUrl()}#session=${encodeURIComponent(selectedSession.value.id)}`;
-        if (subView.value === 'adminSession' && adminSelectedSession.value) return `${baseUrl()}#admin-session=${encodeURIComponent(adminSelectedSession.value.session_id)}`;
-        return baseUrl();
+      // Keep navigation private to this tab. Supabase finishes parsing its callback before cleanup.
+      function layerState(depth) {
+        const target = subView.value === 'session' ? {kind:'session', id:selectedSession.value?.id}
+          : subView.value === 'adminSession' ? {kind:'admin-session', id:adminSelectedSession.value?.session_id}
+          : null;
+        return { pickleLayer: depth, pickleTarget: target };
+      }
+      function saveLayer() {
+        try { history.replaceState(layerState(historyDepth), '', location.pathname); } catch {}
       }
       let historyDepth = 0;
       let applyingHistory = false;
@@ -4225,7 +4356,7 @@
       watch(layerDepth, depth => {
         if (applyingHistory) return;
         try {
-          while (depth > historyDepth) history.pushState({ pickleLayer: ++historyDepth }, '', viewUrl());
+          while (depth > historyDepth) history.pushState(layerState(++historyDepth), '', location.pathname);
           if (depth < historyDepth) {
             ignoreNextPop = true;
             history.go(depth - historyDepth);
@@ -4302,33 +4433,41 @@
         }
       });
 
-      // A refresh on a detail view comes back to it.
+      const legacyLink = location.hash.match(/^#(session|admin-session)=([^&?]+)$/);
+      const previousLayer = Number(history.state?.pickleLayer || 0);
       const restoreTarget = (() => {
-        const match = location.hash.match(/^#(session|admin-session)=(.+)$/);
-        return match ? { kind: match[1], id: decodeURIComponent(match[2]) } : null;
+        if (!legacyLink) return history.state?.pickleTarget;
+        try { return {kind:legacyLink[1], id:decodeURIComponent(legacyLink[2])}; }
+        catch { return null; }
       })();
-      // Reloading an entry this page pushed: the list entry is already below it, so reuse this one.
-      const reloadedOwnEntry = Number(history.state?.pickleLayer || 0) === 1;
-      if (restoreTarget) { try { history.replaceState(null, '', baseUrl()); } catch (_) {} }
-      function restoreViewFromHash() {
+      async function restoreViewFromHistory() {
+        saveLayer();
         if (!restoreTarget) return;
+        if (restoreTarget.kind === 'session') {
+          while (!publicSessions.value.some(s => String(s.id) === restoreTarget.id) && publicSessionsHasMore.value) {
+            const count = publicSessions.value.length;
+            await loadMorePublicSessions();
+            if (publicSessions.value.length <= count) break;
+          }
+        }
         let open = null;
         if (restoreTarget.kind === 'session') {
           const session = publicSessions.value.find(item => String(item.id) === restoreTarget.id);
           if (session) open = () => viewSession(session);
-        } else if (profile.value?.role === 'admin') {
+        } else if (restoreTarget.kind === 'admin-session' && profile.value?.role === 'admin') {
           const session = adminSessions.value.find(item => String(item.session_id) === restoreTarget.id);
           if (session) open = () => { activeTab.value = 'admin'; openAdminSession(session); };
         }
         if (!open) return;
-        if (reloadedOwnEntry) historyDepth = 1;
+        if (previousLayer > 0) historyDepth = 1;
         open();
-        if (reloadedOwnEntry) nextTick(() => { try { history.replaceState({ pickleLayer: 1 }, '', viewUrl()); } catch (_) {} });
+        await nextTick();
+        saveLayer();
       }
 
       onMounted(async () => {
 
-        await Promise.all([refreshAuthState(), loadPublicSessions()]);
+        await Promise.all([refreshAuthState().then(saveLayer), loadPublicSessions()]);
         if (user.value && profile.value) {
           await loadMyData(true);
           if (profile.value.role === 'admin') {
@@ -4346,7 +4485,7 @@
           if (user.value?.id !== session?.user?.id) closeProfile();
           user.value = session?.user || null;
         });
-        restoreViewFromHash();
+        await restoreViewFromHistory();
         booting.value = false;
       });
 
@@ -4369,6 +4508,7 @@
         ownPasswordEdit, ownPasswordLoading, ownPasswordError, ownPasswordForm,
         replacementResults, replacementStatus,
         showSubstitute, substituteLoading, substituteForm, substituteContext,
+        monthIndex,calendar,sessionGroups,daySheet,adminLoading,adminError,selectDay,chooseSession,startDrag,endDrag,restoreScroll,
         toggleSlot, seatBeginners, seatStripVisible, toggleSeatBeginner, setDupr, adminMode, adminSessions, adminSessionsHasMore, adminSelectedSession, adminRoster, adminRosterLoading, adminRosterParticipantCount,
         adminActionLoading, adminFinance, adminFinanceHasMore, financeFilter,
         adminPlayers, adminPlayersLoading, adminPlayersHasMore, adminPlayerSearch,
