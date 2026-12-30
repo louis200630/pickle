@@ -308,17 +308,17 @@
     .month-panel header button {width:44px;height:44px;min-height:0;border:0;border-radius:50%;display:grid;place-items:center;}
     .month-days,.week-row {display:grid;grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center;}
     .week-row {margin:0 0 2px; font-weight:600;color:#545963;}
-    .month-days {grid-auto-rows:clamp(34px,calc((70dvh - 110px)/var(--weeks)),36px);}
+    .month-days {row-gap:6px;grid-auto-rows:clamp(34px,calc((70dvh - 110px)/var(--weeks)),36px);}
     .month-days button {display:grid;place-items:center;min-height:0;opacity:1;cursor:default;}
     .month-days button:enabled {cursor:pointer;}
     .month-panel i {display:block;border-radius:50%;}
-    .month-days i {display:grid;place-items:center;width:32px;height:32px;font:600 10px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:white;}
+    .month-days i {display:grid;place-items:center;width:32px;height:32px;font:700 11px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:white;}
     .month-days button:enabled:active i {transform:scale(.9);}
-    .month-panel .active {background:#f97316;color:#241709;}
+    .month-panel .active {background:#f97316;color:white;}
     .month-panel .done {background:#101114;}
     .month-panel .void {background:#656970;}
-    .month-panel .empty {background:#f1f2f4;color:#626874;font-weight:400;}
-    .month-panel footer {display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eee;margin-top:6px;padding:7px 3px 0;font-size:10px;color:#535862;gap:3px;flex-wrap:wrap;}
+    .month-panel .empty {background:#f1f2f4;color:#626874;}
+    .month-panel footer {display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eee;margin-top:6px;padding:7px 12px 0;font-size:11px;color:#535862;gap:3px;flex-wrap:wrap;}
     .month-panel footer span {display:flex;align-items:center;gap:5px;}
     .month-panel footer i {width:8px;height:8px;transform:translateY(1px);}
     @media (max-width:315px) { .month-panel footer {display:grid;grid-template-columns:1fr 1fr;} }
