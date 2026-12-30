@@ -307,14 +307,21 @@
     .month-panel h2 span {font-size:12px;color:#616872; font-weight:600; margin-left:4px;}
     .month-panel header button {width:44px;height:44px;min-height:0;border:0;border-radius:50%;display:grid;place-items:center;}
     .month-days,.week-row {display:grid;grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center;}
-    .week-row {margin:0 0 2px; font-weight:600;color:#545963;}
+    .week-row {margin:6px 0 10px; font-weight:600;color:#545963;}
     .month-days {row-gap:6px;grid-auto-rows:clamp(34px,calc((70dvh - 110px)/var(--weeks)),36px);}
     .month-days button {display:grid;place-items:center;min-height:0;opacity:1;cursor:default;}
-    .month-days button:enabled {cursor:pointer;}
+    .month-days button:enabled {cursor:pointer;position:relative;}
+    /* Cover half the row gap on each side without enlarging the circle. */
+    .month-days button:enabled::before {content:"";position:absolute;inset:-3px 0;}
+    .month-panel header button:active {background:#f1f2f4;}
+    @media (hover:hover) {
+      .month-panel header button:hover {background:#f1f2f4;}
+      .month-days button:enabled:hover i {box-shadow:0 0 0 3px #e3e6ea;}
+    }
     .month-panel i {display:block;border-radius:50%;}
     .month-days i {display:grid;place-items:center;width:32px;height:32px;font:700 11px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:white;}
     .month-days button:enabled:active i {transform:scale(.9);}
-    .month-panel .active {background:#f97316;color:white;}
+    .month-panel .active {background:#c64d00;color:white;}
     .month-panel .done {background:#101114;}
     .month-panel .void {background:#656970;}
     .month-panel .empty {background:#f1f2f4;color:#626874;}
