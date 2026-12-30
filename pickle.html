@@ -302,24 +302,25 @@
     [v-cloak] { display: none; }
     .month-panel { width:min(100%,420px); margin:auto; background:white; border:1px solid #e2e5e9; border-radius:18px; padding:4px 10px 9px; max-height:70dvh; overflow:auto; font-size:13px; line-height:18px; }
     .month-panel header { padding:0 4px; }
-    .month-panel strong {font-size:21px; letter-spacing:-.5px; line-height:1.25;}
-    .month-panel h2 span {color:#616872; font-weight:600; margin-left:4px;}
+    .month-panel strong {padding-left:6px; font-size:21px; letter-spacing:-.5px; line-height:1.25;}
+    .month-panel strong small {font-size:14px; margin-left:3px;}
+    .month-panel h2 span {font-size:12px;color:#616872; font-weight:600; margin-left:4px;}
     .month-panel header button {width:44px;height:44px;min-height:0;border:0;border-radius:50%;display:grid;place-items:center;}
     .month-days,.week-row {display:grid;grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center;}
     .week-row {margin:0 0 2px; font-weight:600;color:#545963;}
-    .month-days {grid-auto-rows:clamp(31px,calc((70dvh - 110px)/var(--weeks)),36px);}
+    .month-days {grid-auto-rows:clamp(34px,calc((70dvh - 110px)/var(--weeks)),36px);}
     .month-days button {display:grid;place-items:center;min-height:0;opacity:1;cursor:default;}
     .month-days button:enabled {cursor:pointer;}
     .month-panel i {display:block;border-radius:50%;}
-    .month-days i {display:grid;place-items:center;width:27px;height:27px;font:600 14px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:white;}
+    .month-days i {display:grid;place-items:center;width:32px;height:32px;font:600 10px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:white;}
     .month-days button:enabled:active i {transform:scale(.9);}
     .month-panel .active {background:#f97316;color:#241709;}
     .month-panel .done {background:#101114;}
     .month-panel .void {background:#656970;}
     .month-panel .empty {background:#f1f2f4;color:#626874;font-weight:400;}
-    .month-panel footer {display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eee;margin-top:6px;padding:7px 3px 0;font-size:12px;color:#535862;gap:3px;flex-wrap:wrap;}
+    .month-panel footer {display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eee;margin-top:6px;padding:7px 3px 0;font-size:10px;color:#535862;gap:3px;flex-wrap:wrap;}
     .month-panel footer span {display:flex;align-items:center;gap:5px;}
-    .month-panel footer i {width:8px;height:8px;}
+    .month-panel footer i {width:8px;height:8px;transform:translateY(1px);}
     @media (max-width:315px) { .month-panel footer {display:grid;grid-template-columns:1fr 1fr;} }
   </style>
 </head>
@@ -941,12 +942,12 @@
               <div v-if="adminMode === 'sessions'" class="desktop-card-grid mt-4 gap-4">
                 <section class="month-panel desktop-grid-full" aria-label="場次月曆" :aria-busy="adminLoading">
                   <header class="flex items-center">
-                    <h2 class="grow" aria-live="polite"><strong>{{ calendar.month }} 月</strong> <span>{{ calendar.year }}</span></h2>
+                    <h2 class="grow" aria-live="polite"><strong>{{ calendar.month }}<small>月</small></strong> <span>{{ calendar.year }}</span></h2>
                     <button v-for="step in [-1,1]" :key="step" :aria-label="step===1?'下個月':'上個月'" @click="monthIndex+=step" :disabled="monthIndex+step<12000 || monthIndex+step>=120000">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" :style="{transform: step===1?'rotate(180deg)':''}"><path d="M15 5l-7 7 7 7"/></svg>
                     </button>
                   </header>
-                  <div class="week-row"><span v-for="w in '一二三四五六日'" :key="w">{{ w }}</span></div>
+                  <div class="week-row"><span v-for="(w,idx) in 'MTWTFSS'" :key="idx">{{ w }}</span></div>
                   <div class="month-days" :style="{'--weeks':calendar.weeks}">
                     <button v-for="(day,i) in calendar.days" :key="day.label" :style="{gridColumn:i===0?calendar.offset+1:'auto'}" :aria-label="day.label" :title="day.label" :disabled="!day.rows.length" @click="selectDay(day)"><i :class="day.tone">{{ i + 1 }}</i></button>
                   </div>
@@ -955,7 +956,10 @@
                 <button v-if="adminError" class="desktop-grid-full" @click="loadAdminSessions()">場次更新失敗，點此重試</button>
                 <p v-else-if="adminLoading && !adminSessions.length" class="desktop-grid-full text-center" role="status">載入場次中…</p>
                 <template v-for="group in sessionGroups" :key="group.name">
-                  <h2 v-if="group.rows.length" class="desktop-grid-full text-title font-bold mt-2">{{ group.name }}</h2>
+                  <template v-if="group.rows.length">
+                    <hr v-if="group.name === '待處理場次'" class="desktop-grid-full m-0 border-t border-line" :aria-label="group.name">
+                    <h2 v-else class="desktop-grid-full text-title font-bold mt-2">{{ group.name }}</h2>
+                  </template>
                 <article v-for="session in group.rows" :key="session.session_id" class="glass-surface rounded-3xl border border-line shadow-card p-5">
                   <div class="flex justify-between gap-4 items-start">
                     <div>
