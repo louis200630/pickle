@@ -301,11 +301,14 @@
     }
     [v-cloak] { display: none; }
     .month-panel { width:min(100%,420px); margin:auto; background:white; border:1px solid #e2e5e9; border-radius:18px; padding:4px 10px 9px; max-height:70dvh; overflow:auto; font-size:13px; line-height:18px; }
-    .month-panel header { padding:0 4px; }
-    .month-panel strong {padding-left:6px; font-size:21px; letter-spacing:-.5px; line-height:1.25;}
-    .month-panel strong small {font-size:14px; margin-left:3px;}
-    .month-panel h2 span {font-size:12px;color:#616872; font-weight:600; margin-left:4px;}
-    .month-panel header button {width:44px;height:44px;min-height:0;border:0;border-radius:50%;display:grid;place-items:center;}
+    .month-panel header {position:relative;height:52px;padding:0 4px;}
+    .month-panel h2 {display:flex;align-items:baseline;}
+    .month-panel strong {padding-left:6px;font:900 26px/1 Arial,sans-serif;letter-spacing:-1px;}
+    .month-panel strong small {font:700 14px/1 "Noto Sans CJK TC",sans-serif;margin-left:3px;}
+    .month-panel h2 span {display:flex;align-items:center;margin-left:10px;gap:10px;color:#616872;font:600 12px/18px Arial,sans-serif;letter-spacing:.7px;}
+    .month-panel h2 span::before {content:"";height:15px;width:3px;background:#f97316;transform:skew(-17deg);}
+    .month-panel header::before {content:"";position:absolute;right:4px;top:10px;width:88px;height:32px;border-radius:18px;background:linear-gradient(#dcdbd8,#dcdbd8) center/1px 14px no-repeat,#f4f4f3;pointer-events:none;}
+    .month-panel header button {position:relative;width:44px;height:44px;min-height:0;border:0;border-radius:50%;display:grid;place-items:center;}
     .month-days,.week-row {display:grid;grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center;}
     .week-row {margin:6px 0 10px; font-weight:600;color:#545963;}
     .month-days {row-gap:6px;grid-auto-rows:clamp(34px,calc((70dvh - 110px)/var(--weeks)),36px);}
